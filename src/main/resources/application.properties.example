@@ -1,0 +1,13 @@
+spring.application.name=truck-track
+spring.datasource.url=jdbc:postgresql://localhost:5432/truck-track
+spring.datasource.username=postgres
+spring.datasource.password=
+spring.datasource.driver-class-name=org.postgresql.Driver
+# NUEVA: ejecutar schema.sql al arrancar
+spring.sql.init.mode=always
+spring.sql.init.schema-locations=classpath:schema.sql,classpath:conductores-integracion.sql
+
+# La pasarela REST admite un CSV de hasta 24 MiB más el encabezado multipart.
+spring.servlet.multipart.max-file-size=24MB
+spring.servlet.multipart.max-request-size=25MB
+spring.servlet.multipart.resolve-lazily=true

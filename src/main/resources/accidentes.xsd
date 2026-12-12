@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://trucktrack.edu.org/accidentes"
+           xmlns:tns="http://trucktrack.edu.org/accidentes"
+           elementFormDefault="qualified">
+  <xs:complexType name="Accidente">
+    <xs:sequence>
+      <xs:element name="id" type="xs:string"/>
+      <xs:element name="longitud" type="xs:double"/>
+      <xs:element name="latitud" type="xs:double"/>
+      <xs:element name="mes" type="xs:int" minOccurs="0"/>
+      <xs:element name="diaSemana" type="xs:int" minOccurs="0"/>
+      <xs:element name="franjaHoraria" type="xs:int" minOccurs="0"/>
+      <xs:element name="codigoCanton" type="xs:string" minOccurs="0"/>
+      <xs:element name="codigoParroquia" type="xs:string" minOccurs="0"/>
+      <xs:element name="zona" type="xs:int" minOccurs="0"/>
+      <xs:element name="tipoSiniestro" type="xs:int" minOccurs="0"/>
+      <xs:element name="causaCodigo" type="xs:string" minOccurs="0"/>
+      <xs:element name="fallecidos" type="xs:int"/>
+      <xs:element name="lesionados" type="xs:int"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="Accidentes">
+    <xs:sequence><xs:element name="accidente" type="tns:Accidente" minOccurs="0" maxOccurs="unbounded"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="PuntoRuta">
+    <xs:sequence><xs:element name="longitud" type="xs:double"/><xs:element name="latitud" type="xs:double"/></xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ZonasRiesgo">
+    <xs:sequence><xs:element name="zona" minOccurs="0" maxOccurs="unbounded"><xs:complexType><xs:sequence>
+      <xs:element name="longitud" type="xs:double"/><xs:element name="latitud" type="xs:double"/>
+      <xs:element name="cantidad" type="xs:int"/><xs:element name="fallecidos" type="xs:int"/>
+      <xs:element name="lesionados" type="xs:int"/><xs:element name="nivel" type="xs:string"/>
+    </xs:sequence></xs:complexType></xs:element></xs:sequence>
+  </xs:complexType>
+  <xs:element name="ObtenerAccidentesRequest"><xs:complexType><xs:sequence/></xs:complexType></xs:element>
+  <xs:element name="ObtenerAccidentesResponse"><xs:complexType><xs:sequence><xs:element name="total" type="xs:int"/><xs:element name="accidentes" type="tns:Accidentes"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="BuscarPorZonaRequest"><xs:complexType><xs:sequence><xs:element name="zona" type="xs:int"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="BuscarPorZonaResponse"><xs:complexType><xs:sequence><xs:element name="total" type="xs:int"/><xs:element name="accidentes" type="tns:Accidentes"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="BuscarCercanosRequest"><xs:complexType><xs:sequence><xs:element name="latitud" type="xs:double"/><xs:element name="longitud" type="xs:double"/><xs:element name="radioMetros" type="xs:double"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="BuscarCercanosResponse"><xs:complexType><xs:sequence><xs:element name="total" type="xs:int"/><xs:element name="accidentes" type="tns:Accidentes"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="AnalizarRutaRequest"><xs:complexType><xs:sequence><xs:element name="distanciaMetros" type="xs:double"/><xs:element name="punto" type="tns:PuntoRuta" minOccurs="2" maxOccurs="10000"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="AnalizarRutaResponse"><xs:complexType><xs:sequence><xs:element name="accidentesCercanos" type="xs:int"/><xs:element name="fallecidos" type="xs:int"/><xs:element name="lesionados" type="xs:int"/><xs:element name="accidentes" type="tns:Accidentes"/><xs:element name="zonasRiesgo" type="tns:ZonasRiesgo"/></xs:sequence></xs:complexType></xs:element>
+  <xs:element name="ObtenerEstadisticasRequest"><xs:complexType><xs:sequence/></xs:complexType></xs:element>
+  <xs:element name="ObtenerEstadisticasResponse"><xs:complexType><xs:sequence><xs:element name="totalAccidentes" type="xs:int"/><xs:element name="fallecidos" type="xs:long"/><xs:element name="lesionados" type="xs:long"/><xs:element name="naturalezaDatos" type="xs:string"/></xs:sequence></xs:complexType></xs:element>
+</xs:schema>

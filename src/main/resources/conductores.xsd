@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="https://trucktrack.edu.org/conductores"
+           targetNamespace="https://trucktrack.edu.org/conductores" elementFormDefault="qualified">
+  <!-- Contrato de los conductores externos y las métricas de importación. -->
+  <xs:complexType name="Conductor"><xs:sequence>
+      <xs:element name="id" type="xs:string"/>
+      <xs:element name="placa" type="xs:string"/>
+      <xs:element name="nombre" type="xs:string"/>
+      <xs:element name="apellido" type="xs:string"/>
+      <xs:element name="cedula" type="xs:string"/>
+      <xs:element name="correo" type="xs:string"/>
+  </xs:sequence></xs:complexType>
+  <xs:element name="registrarConductorRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="registrarConductorResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="listarConductoresRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="nombre" type="xs:string" minOccurs="0"/>
+      <xs:element name="apellido" type="xs:string" minOccurs="0"/>
+      <xs:element name="cedula" type="xs:string" minOccurs="0"/>
+      <xs:element name="placa" type="xs:string" minOccurs="0"/>
+      <xs:element name="pagina" type="xs:int" minOccurs="0"/>
+      <xs:element name="limite" type="xs:int" minOccurs="0"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="listarConductoresResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="total" type="xs:nonNegativeInteger"/>
+      <xs:element name="conductor" type="tns:Conductor" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorCedulaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="cedula" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorCedulaResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor" minOccurs="0"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorPlacaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="placa" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorPlacaResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor" minOccurs="0"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="contarConductoresRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="nombre" type="xs:string" minOccurs="0"/>
+      <xs:element name="apellido" type="xs:string" minOccurs="0"/>
+      <xs:element name="cedula" type="xs:string" minOccurs="0"/>
+      <xs:element name="placa" type="xs:string" minOccurs="0"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="contarConductoresResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="total" type="xs:nonNegativeInteger"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="importarConductoresCSVRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="csv" type="xs:base64Binary"/>
+      <xs:element name="prueba" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="sinGuardar" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="lotes" type="xs:boolean" minOccurs="0"/>
+      <xs:element name="ejecucion" type="xs:string" minOccurs="0"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="importarConductoresCSVResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="recibidos" type="xs:long"/>
+      <xs:element name="registrados" type="xs:long"/>
+      <xs:element name="duplicados" type="xs:long"/>
+      <xs:element name="rechazados" type="xs:long"/>
+      <xs:element name="csvBytes" type="xs:long"/>
+      <xs:element name="lecturaMs" type="xs:long"/>
+      <xs:element name="insercionMs" type="xs:long"/>
+      <xs:element name="totalServidorMs" type="xs:long"/>
+      <xs:element name="heapMaxBytes" type="xs:long"/>
+      <xs:element name="cpuHiloMs" type="xs:long"/>
+      <xs:element name="sinGuardar" type="xs:boolean"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>

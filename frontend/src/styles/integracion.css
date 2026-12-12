@@ -1,0 +1,53 @@
+/* Usa las tarjetas y los botones de Operaciones con formularios adaptables. */
+.integracion-contenido { display: grid; gap: 16px; }
+.integracion-formularios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.integracion-panel { padding: 20px; min-width: 0; }
+.integracion-panel h2 { margin: 0 0 12px; color: #293f35; font-size: 17px; }
+.integracion-panel p { margin: 0 0 12px; color: #517062; font-size: 13px; }
+.integracion-panel label { display: grid; gap: 5px; margin-bottom: 9px; font-size: 13px; color: #314e40; min-width: 0; }
+.integracion-panel input:not([type="checkbox"]), .integracion-panel select {
+    width: 100%; min-height: 36px; padding: 6px 8px; border: 1px solid #cddfd2; border-radius: 7px; background: #fff;
+}
+.integracion-panel .integracion-check { display: flex; align-items: center; }
+.integracion-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+.integracion-filtros, .integracion-acciones { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+.integracion-filtros { align-items: end; margin-bottom: 12px; }
+.integracion-filtros label { margin-bottom: 0; flex: 1 1 110px; }
+.integracion-acciones { margin-top: 12px; font-size: 13px; }
+.integracion .tabla-reportes td { font-size: 12px; }
+.integracion .tabla-reportes th { font-size: 10px; }
+.integracion-seguimiento-cabecera { display: flex; justify-content: space-between; gap: 12px; }
+.integracion-seguimiento-cabecera strong { color: #166047; font-variant-numeric: tabular-nums; }
+.integracion-archivo { overflow-wrap: anywhere; }
+.integracion-progreso { display: block; width: 100%; height: 14px; accent-color: #207c5a; }
+.integracion-progreso[data-estado="Error"], .integracion-progreso[data-estado="Timeout"] { accent-color: #ae3543; }
+.integracion-progreso[data-estado="Cancelada"] { accent-color: #79531d; }
+.integracion-metricas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+.integracion-metrica {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 14px;
+    border: 1px solid var(--metrica-borde);
+    border-radius: 10px;
+    background: var(--metrica-fondo);
+    color: var(--metrica-texto);
+    overflow-wrap: anywhere;
+}
+.integracion-metrica-tiempo { --metrica-borde: #c2d6f2; --metrica-fondo: #edf4ff; --metrica-texto: #23486e; }
+.integracion-metrica-datos { --metrica-borde: #bce1cc; --metrica-fondo: #eaf8ef; --metrica-texto: #20543c; }
+.integracion-metrica-ram { --metrica-borde: #d9c9ef; --metrica-fondo: #f3edfc; --metrica-texto: #53387b; }
+.integracion-metrica-errores { --metrica-borde: #efc8ce; --metrica-fondo: #fff0f1; --metrica-texto: #812f3d; }
+.integracion-metrica h3 { margin: 0; font-size: 13px; }
+.integracion-metrica strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.integracion-metrica small, .integracion-metrica details { font-size: 12px; }
+.integracion-metrica summary { cursor: pointer; }
+.integracion-metrica ul { padding-inline-start: 16px; margin: 6px 0 0; }
+@media (max-width: 790px) {
+    .integracion-formularios { grid-template-columns: minmax(0, 1fr); }
+}
