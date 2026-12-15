@@ -56,7 +56,7 @@ public final class ValidacionesEcuadorService {
         }
 
         int region = Integer.parseInt(cedula.substring(0, 2));
-        if (region < 1 || region > 24) {
+        if (region < 1 || region > 24 || cedula.charAt(2) > '5') {
             return false;
         }
 

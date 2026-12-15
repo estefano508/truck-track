@@ -1,40 +1,13 @@
-
-import { useState } from "react";
+import { useFormulario } from "../../validacion/useFormulario";
+import { registro } from "../../validacion/esquemas";
 import MarcaFlota from "../MarcaFlota";
-import { esCedulaEcuatoriana } from "../../services/validacionesEcuador";
 
 function RegistroFormulario({ onRegistrar, onIrLogin }) {
 
-    const [nombre, setNombre] = useState("");
-    const [correo, setCorreo] = useState("");
-    const [cedula, setCedula] = useState("");
-    const [cedulaError, setCedulaError] = useState("");
-    const [usuario, setUsuario] = useState("");
-    const [clave, setClave] = useState("");
-    const [confirmarClave, setConfirmarClave] = useState("");
-
-    async function manejarRegistro(evento) {
-        evento.preventDefault();
-
-        if (!esCedulaEcuatoriana(cedula)) {
-            setCedulaError("Ingresa una cédula ecuatoriana válida de 10 dígitos.");
-            return;
-        }
-
-        if (clave !== confirmarClave) {
-            alert("Las contraseñas no coinciden.");
-            return;
-        }
-
-        const datos = {
-            nombreCompleto: nombre.trim(),
-            correo: correo.trim(),
-            username: usuario.trim(),
-            password: clave,
-            cedula: cedula.trim()
-        };
-
-        await onRegistrar(datos);
+    const form = useFormulario(registro);
+    async function guardar(datos) {
+        const { nombreCompleto, username, password, cedula, correo } = datos;
+        await onRegistrar({ nombreCompleto, username, password, cedula, correo });
     }
 
     return (
@@ -44,27 +17,27 @@ function RegistroFormulario({ onRegistrar, onIrLogin }) {
             <h1>Crear una cuenta</h1>
             <p>Crea tu cuenta de conductor para planificar rutas y registrar tus entregas.</p>
 
-            <form onSubmit={manejarRegistro}>
+            <form noValidate onSubmit={form.enviar(guardar)}>
 
                 <label htmlFor="nombre">Nombre completo</label>
                 <input
                     id="nombre"
                     type="text"
-                    value={nombre}
-                    onChange={(e) => setNombre(e.target.value)}
+                    {...form.campo("nombreCompleto")}
                     placeholder="Ingresa tu nombre"
                     required
                 />
+                {form.aviso("nombreCompleto")}
 
                 <label htmlFor="correo">Correo electrónico</label>
                 <input
                     id="correo"
                     type="email"
-                    value={correo}
-                    onChange={(e) => setCorreo(e.target.value)}
+                    {...form.campo("correo")}
                     placeholder="ejemplo@correo.com"
                     required
                 />
+                {form.aviso("correo")}
 
                 <label htmlFor="cedula">Cédula ecuatoriana</label>
                 <input
@@ -72,43 +45,34 @@ function RegistroFormulario({ onRegistrar, onIrLogin }) {
                     type="text"
                     inputMode="numeric"
                     autoComplete="off"
-                    value={cedula}
-                    onChange={(e) => {
-                        const valor = e.target.value.replace(/\D/g, "").slice(0, 10);
-                        setCedula(valor);
-                        setCedulaError(valor.length === 10 && !esCedulaEcuatoriana(valor)
-                            ? "La cédula ingresada no supera la validación ecuatoriana."
-                            : "");
-                    }}
+                    {...form.campo("cedula")}
                     placeholder="Ej. 0931811087"
                     pattern="[0-9]{10}"
                     title="Ingresa los 10 dígitos de tu cédula ecuatoriana"
-                    aria-invalid={Boolean(cedulaError)}
-                    aria-describedby={cedulaError ? "cedula-error" : undefined}
                     required
                 />
-                {cedulaError && <small id="cedula-error" className="campo-error" role="alert">{cedulaError}</small>}
+                {form.aviso("cedula")}
 
                 <label htmlFor="usuario">Nombre de usuario</label>
                 <input
                     id="usuario"
                     type="text"
-                    value={usuario}
-                    onChange={(e) => setUsuario(e.target.value)}
+                    {...form.campo("username")}
                     placeholder="Crea tu usuario"
                     required
                 />
+                {form.aviso("username")}
 
                 <label htmlFor="clave">Contraseña</label>
                 <input
                     id="clave"
                     type="password"
-                    value={clave}
-                    onChange={(e) => setClave(e.target.value)}
+                    {...form.campo("password", { deps: "confirmarClave" })}
                     placeholder="Crea una contraseña"
                     minLength="8"
                     required
                 />
+                {form.aviso("password")}
 
                 <label htmlFor="confirmarClave">
                     Confirmar contraseña
@@ -116,14 +80,15 @@ function RegistroFormulario({ onRegistrar, onIrLogin }) {
                 <input
                     id="confirmarClave"
                     type="password"
-                    value={confirmarClave}
-                    onChange={(e) => setConfirmarClave(e.target.value)}
+                    {...form.campo("confirmarClave")}
                     placeholder="Repite tu contraseña"
                     minLength="8"
                     required
                 />
+                {form.aviso("confirmarClave")}
 
-                <button type="submit">
+                {form.aviso("root")}
+                <button type="submit" disabled={form.bloqueado}>
                     Registrarme
                 </button>
 

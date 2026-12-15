@@ -340,3 +340,14 @@
     .mapa-cabecera .boton-outline { font-size: 8px; }
     .mapa-leyenda { gap: 7px; font-size: 7px; }
 }
+
+/* El detalle se adapta al ancho del listado, incluso en una pantalla de móvil. */
+.detalle-viaje { margin-top: 10px; font-size: 13px; color: #31483d; }
+.detalle-viaje section { background: #f6faf7; padding: 14px; margin-top: 8px; border-radius: 10px; }
+.detalle-viaje button { border: 1px solid #cce1d4; background: white; color: #196442; padding: 8px 12px; border-radius: 7px; cursor: pointer; font: inherit; }
+.detalle-viaje button:hover { background: #e6f6ed; }
+.detalle-viaje button:disabled, .detalle-viaje form:invalid button[type=submit] { opacity: .55; cursor: default; }
+.detalle-viaje .quitar, .detalle-viaje [role=alert] { color: #ab332d; }
+.detalle-linea { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.detalle-linea span { flex: 1 1 200px; }
+.detalle-viaje form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); gap: 10px; margin-top: 12px; }

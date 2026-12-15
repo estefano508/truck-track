@@ -1,3 +1,7 @@
+import { useFormulario } from "../validacion/useFormulario";
+import { externo, csv, filtrosExternos } from "../validacion/esquemas";
+import HistorialCargas from "../components/integracion/HistorialCargas";
+import { apiFetch } from "../services/apiClient";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MarcaFlota from "../components/MarcaFlota";
@@ -26,10 +30,10 @@ const decimal = new Intl.NumberFormat("es-EC", { maximumFractionDigits: 1 });
 
 // Centraliza el manejo de errores de la API intermediaria.
 async function consultar(ruta = "", opciones = {}) {
-    const respuesta = await fetch(API + ruta, { credentials: "include", ...opciones });
+    const respuesta = await apiFetch(API + ruta, { credentials: "include", ...opciones });
     if (respuesta.status === 204) return null;
     const contenido = await respuesta.json().catch(() => ({}));
-    if (!respuesta.ok) throw new Error(contenido.error || `Error HTTP ${respuesta.status}`);
+    if (!respuesta.ok) throw Object.assign(new Error(contenido.error || `Error HTTP ${respuesta.status}`), { campos: contenido.campos });
     return contenido;
 }
 
@@ -128,10 +132,28 @@ function SeguimientoImportacion({ ensayo }) {
 }
 
 export default function IntegracionConductores() {
+    const alta = useFormulario(externo);
+    const ensayoCsv = useFormulario(csv);
+    const busqueda = useFormulario(filtrosExternos, { nombre: "", apellido: "", cedula: "", placa: "" });
     const [filtros, setFiltros] = useState({});
     const [pagina, setPagina] = useState(0);
     const [directorio, setDirectorio] = useState({ conductores: [], total: 0 });
     const [ensayos, setEnsayos] = useState([]);
+    // Un enlace directo no admite la cabecera Bearer de la API.
+    async function exportar() {
+        try {
+            const respuesta = await apiFetch(`${API}/csv?${parametros}`);
+            if (!respuesta.ok) throw new Error("No se pudo exportar el directorio");
+            const enlace = document.createElement("a");
+            enlace.href = URL.createObjectURL(await respuesta.blob());
+            enlace.download = "conductores.csv";
+            enlace.click();
+            setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
+        } catch (error) {
+            setMensaje(error.message);
+        }
+    }
+
     const [mensaje, setMensaje] = useState("");
     const [ocupado, setOcupado] = useState(false);
     const [cancelando, setCancelando] = useState(null);
@@ -174,36 +196,29 @@ export default function IntegracionConductores() {
         };
     }, []);
 
-    async function registrar(evento) {
-        evento.preventDefault();
-        const formulario = evento.currentTarget;
+    async function registrar(datos) {
         setOcupado(true);
         try {
             await consultar("", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(Object.fromEntries(new FormData(formulario)))
+                body: JSON.stringify(datos)
             });
-            formulario.reset();
+            alta.reset();
             setMensaje("Conductor registrado.");
             setPagina(0);
             setFiltros((actuales) => ({ ...actuales }));
-        } catch (error) {
-            setMensaje(error.message);
+
         } finally {
             setOcupado(false);
         }
     }
 
-    async function importar(evento) {
-        evento.preventDefault();
-        const formulario = evento.currentTarget;
+    async function importar({ archivo }, evento) {
+        const formulario = evento.target;
         const datos = new FormData(formulario);
+        datos.set("archivo", archivo);
         for (const campo of ["prueba", "sinGuardar"]) datos.set(campo, String(datos.has(campo)));
-        if (datos.get("archivo").size > 24 * 1024 * 1024) {
-            setMensaje("El archivo supera 24 MiB.");
-            return;
-        }
         setOcupado(true);
         try {
             const ensayo = await consultar("/ensayos", { method: "POST", body: datos });
@@ -212,8 +227,9 @@ export default function IntegracionConductores() {
             setCancelando(null);
             setMensaje("Importación iniciada.");
             formulario.reset();
+            ensayoCsv.reset();
         } catch (error) {
-            setMensaje(error.message);
+            ensayoCsv.setError("archivo", { message: error.message });
         } finally {
             setOcupado(false);
         }
@@ -230,10 +246,9 @@ export default function IntegracionConductores() {
         }
     }
 
-    function buscar(evento) {
-        evento.preventDefault();
+    function buscar(datos) {
         setPagina(0);
-        setFiltros(Object.fromEntries(new FormData(evento.currentTarget)));
+        setFiltros(datos);
     }
 
     return (
@@ -254,31 +269,38 @@ export default function IntegracionConductores() {
                 <div className="operaciones-contenido integracion-contenido">
                     <section className="operaciones-hero">
                         <div><h1>Integración de Conductores SOAP</h1><p>Directorio de conductores de la empresa externa.</p></div>
-                        <a className="boton-outline" href="/ws/conductores.wsdl" target="_blank" rel="noreferrer">Ver WSDL</a>
+                        <div className="integracion-acciones">
+                            <a className="boton-outline" href="http://localhost:5174" target="_blank" rel="noreferrer">Abrir simulador externo</a>
+                            <a className="boton-outline" href="/ws/conductores.wsdl" target="_blank" rel="noreferrer">Ver WSDL</a>
+                        </div>
                     </section>
                     {mensaje && <p className="aviso operaciones-aviso" role="status">{mensaje}</p>}
+                    <HistorialCargas actualizarDirectorio={() => setFiltros(previos => ({ ...previos }))} />
                     <div className="integracion-formularios">
-                        <form className="panel-blanco integracion-panel" onSubmit={registrar}>
+                        <form className="panel-blanco integracion-panel" noValidate onSubmit={alta.enviar(registrar)}>
                             <h2>Registrar conductor</h2>
                             <div className="integracion-campos">
                                 {Object.entries(CAMPOS).map(([campo, etiqueta]) => (
                                     <label key={campo}>{etiqueta}
-                                        <input name={campo} type={campo === "correo" ? "email" : "text"}
+                                        <input {...alta.campo(campo)} type={campo === "correo" ? "email" : "text"}
                                             maxLength={{ id: 80, placa: 8, cedula: 10, correo: 254 }[campo] ?? 120} required />
+                                        {alta.aviso(campo)}
                                     </label>
                                 ))}
                             </div>
-                            <button className="boton-verde" disabled={ocupado}>Registrar</button>
+                            {alta.aviso("root")}
+                            <button className="boton-verde" disabled={ocupado || alta.bloqueado}>Registrar</button>
                         </form>
-                        <form className="panel-blanco integracion-panel" onSubmit={importar}>
-                            <h2>Importar CSV</h2>
+                        <form className="panel-blanco integracion-panel" noValidate onSubmit={evento => ensayoCsv.enviar(importar)(evento)}>
+                            <h2>Ensayo de archivo completo</h2>
+                            <p>Para enviar una llamada SOAP por cada lote, abre el simulador externo.</p>
                             <p>UTF-8, hasta 24 MiB y 500.000 filas. El formato abreviado requiere activar datos de prueba.</p>
-                            <label>Archivo CSV<input name="archivo" type="file" accept=".csv,text/csv" required /></label>
-                            <label>Modo<select name="lotes"><option value="false">Línea base (fila por fila)</option><option value="true">Lotes de 500</option></select></label>
+                            <label>Archivo CSV<input {...ensayoCsv.campo("archivo")} type="file" accept=".csv,text/csv" required />{ensayoCsv.aviso("archivo")}</label>
+                            <label>Modo<select name="lotes"><option value="false">JDBC fila por fila</option><option value="true">JDBC en lotes de 500</option></select></label>
                             <label className="integracion-check"><input name="prueba" type="checkbox" /> Generar datos faltantes de prueba</label>
                             <label className="integracion-check"><input name="sinGuardar" type="checkbox" defaultChecked /> Revertir al finalizar el ensayo</label>
                             <div className="integracion-acciones">
-                                <button className="boton-verde" disabled={ocupado || Boolean(activo)}>Importar</button>
+                                <button className="boton-verde" disabled={ocupado || Boolean(activo) || ensayoCsv.bloqueado}>Importar</button>
                                 {activo && <button type="button" className="boton-outline" onClick={cancelar} disabled={cancelando === activo.id}>Cancelar ensayo</button>}
                             </div>
                         </form>
@@ -286,10 +308,10 @@ export default function IntegracionConductores() {
                     <SeguimientoImportacion ensayo={ensayos[0]} />
                     <section className="panel-blanco integracion-panel">
                         <h2>Conductores registrados</h2>
-                        <form onSubmit={buscar} className="integracion-filtros">
-                            {FILTROS.map((campo) => <label key={campo}>{CAMPOS[campo]}<input name={campo} maxLength={120} /></label>)}
-                            <button className="boton-verde">Buscar</button>
-                            <a className="boton-outline" href={`${API}/csv?${parametros}`}>Exportar CSV</a>
+                        <form noValidate onSubmit={busqueda.enviar(buscar)} className="integracion-filtros">
+                            {FILTROS.map((campo) => <label key={campo}>{CAMPOS[campo]}<input {...busqueda.campo(campo)} maxLength={120} />{busqueda.aviso(campo)}</label>)}
+                            <button className="boton-verde" disabled={busqueda.bloqueado}>Buscar</button>
+                            <button type="button" className="boton-outline" onClick={exportar}>Exportar CSV</button>
                         </form>
                         <div className="tabla-reportes-scroll">
                             <table className="tabla-reportes">

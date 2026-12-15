@@ -1,71 +1,47 @@
-
-import { useEffect, useState } from "react";
+import { useFormulario } from "../../validacion/useFormulario";
+import { conductor } from "../../validacion/esquemas";
+import { useWatch } from "react-hook-form";
 import Icono from "../Icono";
+import { useEffect, useState } from "react";
+import { listarConductores } from "../../services/conductorService";
 import { esPlacaEcuatoriana, obtenerProvinciaPlaca } from "../../services/validacionesEcuador";
 
-function ConductorFormulario({
-                                 conductorEditar,
-                                 onGuardar,
-                                 onCancelar
-                             }) {
-    const [placa, setPlaca] = useState("");
-    const [errorPlaca, setErrorPlaca] = useState("");
-    const [conductor, setConductor] = useState("");
-    const [ruta, setRuta] = useState("");
-    const [estado, setEstado] = useState("");
-    const provinciaPlaca = obtenerProvinciaPlaca(placa);
-
-    // Cargar los datos cuando se selecciona un conductor para editar.
+// Esperar a que el usuario termine de escribir y descartar respuestas de consultas anteriores.
+function useDisponibilidad(placa, original) {
+    const [resultado, fijar] = useState(null);
+    const consultar = esPlacaEcuatoriana(placa) && placa !== original;
     useEffect(() => {
-        if (conductorEditar) {
-            setPlaca(conductorEditar.placa);
-            setErrorPlaca("");
-            setConductor(conductorEditar.conductor);
-            setRuta(conductorEditar.ruta);
-            setEstado(conductorEditar.estado);
-        } else {
-            limpiarFormulario();
-        }
-    }, [conductorEditar]);
+        if (!consultar) return;
+        let vigente = true;
+        const espera = setTimeout(async () => {
+            try {
+                const { filas } = await listarConductores({ placa });
+                if (vigente) fijar({ placa, duplicada: filas.length > 0 });
+            } catch {
+                // Si falla la consulta previa, el servidor vuelve a verificar al guardar.
+                if (vigente) fijar({ placa, sinConexion: true });
+            }
+        }, 350);
+        return () => { vigente = false; clearTimeout(espera); };
+    }, [placa, consultar]);
+    if (!consultar) return {};
+    return resultado?.placa === placa ? resultado : { pendiente: true };
+}
 
-    function limpiarFormulario() {
-        setPlaca("");
-        setErrorPlaca("");
-        setConductor("");
-        setRuta("");
-        setEstado("");
-    }
+function ConductorFormulario({ conductorEditar, onGuardar, onCancelar }) {
+    const form = useFormulario(conductor, conductorEditar ?? { placa: "", conductor: "", ruta: "", estado: "" });
+    const placa = useWatch({ control: form.control, name: "placa" });
+    const provinciaPlaca = obtenerProvinciaPlaca(placa);
+    const disponibilidad = useDisponibilidad((placa || "").trim().toUpperCase(), conductorEditar?.placa);
+    const impedirEnvio = disponibilidad.duplicada || disponibilidad.pendiente;
 
-    async function manejarEnvio(evento) {
-        evento.preventDefault();
-
-        const placaNormalizada = placa.trim().toUpperCase();
-        if (!esPlacaEcuatoriana(placaNormalizada)) {
-            setErrorPlaca("Ingresa una placa ecuatoriana válida (ej. PBA-1234).");
-            return;
-        }
-
-        const datos = {
-            placa: placaNormalizada,
-            conductor: conductor.trim(),
-            ruta: ruta.trim(),
-            estado
-        };
-
-        const guardado = await onGuardar(datos);
-
-        if (guardado) {
-            limpiarFormulario();
-        }
-    }
-
-    function cancelar() {
-        limpiarFormulario();
-        onCancelar();
+    async function guardar(datos) {
+        if (impedirEnvio) return;
+        if (await onGuardar(datos)) form.reset();
     }
 
     return (
-        <form id="form-conductor" className="tarjeta-formulario" onSubmit={manejarEnvio}>
+        <form id="form-conductor" className="tarjeta-formulario" noValidate onSubmit={form.enviar(guardar)}>
             <div className="tarjeta-cabecera">
                 <span className="tarjeta-icono"><Icono nombre={conductorEditar ? "edit" : "plus"} /></span>
                 <div>
@@ -85,24 +61,18 @@ function ConductorFormulario({
                             placeholder="Ej. PBA-1234"
                             pattern="[A-Za-z]{3}-[0-9]{3,4}"
                             title="Tres letras, guion y tres o cuatro números"
-                            aria-invalid={Boolean(errorPlaca || (placa && !provinciaPlaca))}
-                            aria-describedby={errorPlaca ? "placa-error" : "placa-provincia"}
-                            value={placa}
-                            onChange={(e) => {
-                                setPlaca(e.target.value.toUpperCase());
-                                setErrorPlaca("");
-                            }}
+                            {...form.campo("placa")}
+                            {...(disponibilidad.duplicada && !form.formState.errors.placa
+                                ? { "aria-invalid": true, "aria-describedby": "placa-duplicada" } : {})}
                             required
                         />
                     </div>
-                    {errorPlaca
-                        ? <small id="placa-error" className="campo-error" role="alert">{errorPlaca}</small>
-                        : provinciaPlaca
-                            ? <small id="placa-provincia" className="campo-ayuda">Provincia de matriculación: {provinciaPlaca}</small>
-                            : placa
-                                ? <small id="placa-provincia" className="campo-error" role="alert">La primera letra no corresponde a una provincia ecuatoriana.</small>
-                                : <small id="placa-provincia" className="campo-ayuda">La primera letra identifica la provincia.</small>
-                    }
+                    {form.aviso("placa") || (disponibilidad.duplicada
+                        ? <small id="placa-duplicada" className="error-validacion" role="alert">La placa ya está registrada</small>
+                        : <small className="campo-ayuda" role="status">
+                            {disponibilidad.pendiente ? "Comprobando placa…" : disponibilidad.sinConexion
+                                ? "Se comprobará la placa al guardar." : provinciaPlaca || "La primera letra identifica la provincia."}
+                        </small>)}
                 </div>
 
                 <div className="campo">
@@ -113,11 +83,11 @@ function ConductorFormulario({
                             id="conductor"
                             type="text"
                             placeholder="Nombre completo"
-                            value={conductor}
-                            onChange={(e) => setConductor(e.target.value)}
+                            {...form.campo("conductor")}
                             required
                         />
                     </div>
+                    {form.aviso("conductor")}
                 </div>
 
                 <div className="campo">
@@ -128,19 +98,18 @@ function ConductorFormulario({
                             id="ruta"
                             type="text"
                             placeholder="Ej. Norte"
-                            value={ruta}
-                            onChange={(e) => setRuta(e.target.value)}
+                            {...form.campo("ruta")}
                             required
                         />
                     </div>
+                    {form.aviso("ruta")}
                 </div>
 
                 <div className="campo">
                     <label htmlFor="estado">Estado</label>
                     <select
                         id="estado"
-                        value={estado}
-                        onChange={(e) => setEstado(e.target.value)}
+                        {...form.campo("estado")}
                         aria-label="Estado del conductor"
                         required
                     >
@@ -148,17 +117,19 @@ function ConductorFormulario({
                         <option value="Activo">Activo</option>
                         <option value="Inactivo">Inactivo</option>
                     </select>
+                    {form.aviso("estado")}
                 </div>
             </div>
 
+            {form.aviso("root")}
             <div className="formulario-acciones">
-                <button className="boton-principal" type="submit">
+                <button className="boton-principal" type="submit" disabled={Boolean(form.bloqueado || impedirEnvio)}>
                     <Icono nombre={conductorEditar ? "check" : "plus"} size={18} />
                     {conductorEditar ? "Guardar cambios" : "Agregar conductor"}
                 </button>
 
                 {conductorEditar && (
-                    <button className="boton-secundario" type="button" onClick={cancelar}>
+                    <button className="boton-secundario" type="button" onClick={onCancelar}>
                         <Icono nombre="close" size={17} />
                         Cancelar
                     </button>

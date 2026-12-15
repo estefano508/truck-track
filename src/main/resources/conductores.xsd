@@ -93,4 +93,38 @@
       <xs:element name="sinGuardar" type="xs:boolean"/>
     </xs:sequence></xs:complexType>
   </xs:element>
+  <!-- La primera petición usa cargaId cero. Las siguientes continúan desde la línea confirmada. -->
+  <xs:element name="enviarLoteRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="credencial" type="xs:string"/>
+      <xs:element name="cargaId" type="xs:long"/>
+      <xs:element name="archivo" type="xs:string"/>
+      <xs:element name="total" type="xs:int"/>
+      <xs:element name="primeraLinea" type="xs:int"/>
+      <xs:element name="conductor" type="tns:Conductor" maxOccurs="1000"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="consultarCargaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="credencial" type="xs:string"/>
+      <xs:element name="cargaId" type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:complexType name="ResumenCarga"><xs:sequence>
+    <xs:element name="cargaId" type="xs:long"/>
+    <xs:element name="estado" type="xs:string"/>
+    <xs:element name="total" type="xs:int"/>
+    <xs:element name="insertadas" type="xs:int"/>
+    <xs:element name="duplicadas" type="xs:int"/>
+    <xs:element name="rechazadas" type="xs:int"/>
+    <xs:element name="error" minOccurs="0" maxOccurs="1000">
+      <xs:complexType><xs:sequence>
+        <xs:element name="linea" type="xs:int"/>
+        <xs:element name="tipo" type="xs:string"/>
+        <xs:element name="mensaje" type="xs:string"/>
+      </xs:sequence></xs:complexType>
+    </xs:element>
+  </xs:sequence></xs:complexType>
+  <xs:element name="enviarLoteResponse" type="tns:ResumenCarga"/>
+  <xs:element name="consultarCargaResponse" type="tns:ResumenCarga"/>
 </xs:schema>

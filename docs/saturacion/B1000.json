@@ -1,0 +1,25 @@
+{
+  "caso": "B1000",
+  "lote": 1000,
+  "filas": 10000,
+  "ms": 8129.5,
+  "filasSegundo": 1230.0879512885172,
+  "solapamientoMs": 8129.5,
+  "sesiones": [
+    {
+      "llamadas": 10,
+      "inicio": 1797302038768.7002,
+      "fin": 1797302046898.2002,
+      "id": 3,
+      "pantalla": "Lote 10 de 10 · 8.14 s · 1.229 filas/s"
+    }
+  ],
+  "edge": "158.0.4370.61",
+  "maximoPool": 10,
+  "activasPico": 1,
+  "esperandoPico": 0,
+  "postgres": "18.1",
+  "altas": 10000,
+  "duplicadas": 0,
+  "rechazadas": 0
+}

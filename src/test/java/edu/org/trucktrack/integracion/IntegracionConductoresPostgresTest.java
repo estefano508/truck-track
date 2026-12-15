@@ -1,9 +1,25 @@
 package edu.org.trucktrack.integracion;
 
-import static edu.org.trucktrack.integracion.XmlConductores.*;
-import static org.junit.jupiter.api.Assertions.*;
+import edu.org.trucktrack.accidente.config.WebServiceConfig;
+import edu.org.trucktrack.integracion.config.ConductoresSoapConfig;
+import edu.org.trucktrack.integracion.config.IntegracionAccesoConfig;
+import edu.org.trucktrack.integracion.controller.IntegracionConductoresController;
+import edu.org.trucktrack.integracion.model.ConductorExterno;
+import edu.org.trucktrack.integracion.repository.JdbcCargaRepository;
+import edu.org.trucktrack.integracion.repository.JdbcConductorExternoRepository;
+import edu.org.trucktrack.integracion.service.CargaService;
+import edu.org.trucktrack.integracion.service.ConductorExternoService;
+import edu.org.trucktrack.integracion.service.EnsayosImportacion;
+import edu.org.trucktrack.integracion.service.ImportacionCsvService;
+import edu.org.trucktrack.integracion.soap.client.ConductoresSoapClient;
+import edu.org.trucktrack.integracion.soap.endpoint.CargasSoapEndpoint;
+import edu.org.trucktrack.integracion.soap.endpoint.ConductoresSoapEndpoint;
+import edu.org.trucktrack.usuario.controller.JwtFiltro;
+import edu.org.trucktrack.usuario.controller.JwtService;
+import edu.org.trucktrack.usuario.model.Usuario;
+import edu.org.trucktrack.usuario.repository.UsuarioRepository;
+
 import java.net.URI;
-import java.net.CookieManager;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -13,10 +29,7 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
-import edu.org.trucktrack.accidente.config.WebServiceConfig;
-import edu.org.trucktrack.usuario.controller.AuthController;
-import edu.org.trucktrack.usuario.model.Usuario;
-import jakarta.servlet.http.HttpSession;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -24,13 +37,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.w3c.dom.Element;
+
+import static edu.org.trucktrack.integracion.soap.xml.XmlConductores.*;
+import static org.junit.jupiter.api.Assertions.*;
+
 import tools.jackson.databind.json.JsonMapper;
 
 @EnabledIfSystemProperty(named = "trucktrack.soap.it", matches = "true")
@@ -39,19 +55,24 @@ import tools.jackson.databind.json.JsonMapper;
 class IntegracionConductoresPostgresTest {
     @Configuration(proxyBeanMethods = false)
     @EnableAutoConfiguration
-    @Import({WebServiceConfig.class, ConductoresSoapConfig.class, ConductoresSoapEndpoint.class,
-            ConductoresSoapClient.class, ConductorExternoRepository.class, ConductorExternoService.class,
+    @Import({CargasSoapEndpoint.class, CargaService.class, JdbcCargaRepository.class, WebServiceConfig.class, ConductoresSoapConfig.class, ConductoresSoapEndpoint.class,
+            ConductoresSoapClient.class, JdbcConductorExternoRepository.class, ConductorExternoService.class,
             ImportacionCsvService.class, EnsayosImportacion.class, IntegracionConductoresController.class,
-            IntegracionAccesoConfig.class, SesionPrueba.class})
+            IntegracionAccesoConfig.class, JwtService.class, JwtFiltro.class})
     static class Config {}
 
-    @RestController
-    static class SesionPrueba {
-        @PostMapping("/fixture/sesion")
-        void iniciar(HttpSession sesion) {
-            sesion.setAttribute(AuthController.USUARIO_SESION,
-                    new Usuario("prueba", "", "Administrador de prueba", "ADMIN", "prueba@example.test"));
-        }
+    // Se verifica el filtro real sin depender de cuentas del esquema de producción.
+    @MockitoBean UsuarioRepository usuarios;
+    @Autowired JwtService jwt;
+
+    @org.junit.jupiter.api.BeforeEach
+    void prepararAdministrador() {
+        org.mockito.Mockito.when(usuarios.findByUsername("prueba")).thenReturn(java.util.Optional.of(
+                new Usuario("prueba", "", "Administrador de prueba", "ADMIN", "prueba@example.test")));
+    }
+
+    private HttpRequest.Builder autorizado(String ruta) {
+        return rest(ruta).header("Authorization", "Bearer " + jwt.emitir("prueba"));
     }
 
     private static final String ESQUEMA = "soap_it_" + UUID.randomUUID().toString().replace("-", "");
@@ -65,6 +86,8 @@ class IntegracionConductoresPostgresTest {
     // Crea un esquema de prueba propio e instala únicamente el DDL del módulo.
     @DynamicPropertySource
     static void baseAislada(DynamicPropertyRegistry registry) throws Exception {
+        registry.add("trucktrack.soap.token", () -> ESQUEMA);
+        registry.add("TRUCKTRACK_JWT_SECRET", () -> ESQUEMA);
         var props = new Properties();
         try (var entrada = IntegracionConductoresPostgresTest.class.getResourceAsStream("/application.properties")) {
             props.load(entrada);
@@ -90,12 +113,26 @@ class IntegracionConductoresPostgresTest {
         }
     }
 
+    // Solo se activa bajo petición expresa y trabaja en el esquema aleatorio de esta prueba.
     @Test
-    void publicaContratoYProcesaLasSeisOperacionesPorHttp() throws Exception {
+    @EnabledIfSystemProperty(named="trucktrack.saturacion", matches="true")
+    void medirDesdeSimulador(@Autowired javax.sql.DataSource fuente) throws Exception {
+        try (var conexion = DriverManager.getConnection(url, usuario, password)) {
+            conexion.setSchema(ESQUEMA);
+            assertEquals(ESQUEMA, conexion.getSchema());
+            new MedicionSimulador(conexion, fuente.unwrap(com.zaxxer.hikari.HikariDataSource.class), puerto, ESQUEMA).ejecutar();
+        }
+    }
+
+    @Test
+    void publicaContratoYProcesaOperacionesPorHttp() throws Exception {
         var wsdl = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
                 URI.create("http://localhost:" + puerto + "/ws/conductores.wsdl")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, wsdl.statusCode());
+        assertTrue(wsdl.body().contains("enviarLote"));
+        assertTrue(wsdl.body().contains("consultarCarga"));
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target/conductores.wsdl"), wsdl.body());
         var xsd = HttpClient.newHttpClient().send(rest("/ws/conductoresSchema.xsd").GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertEquals(200, xsd.statusCode());
@@ -148,6 +185,101 @@ class IntegracionConductoresPostgresTest {
         assertEquals("La ejecución del intermediario ya terminó",
                 cliente.enviar("importarConductoresCSV", vencida).error());
         assertEquals("2", contar());
+        probarLotes(ana);
+        if (Boolean.getBoolean("trucktrack.lotes.it")) probarArchivoMixto();
+    }
+
+    // Comprueba la cadena HTTP, SOAP, transacción, historial REST y detalle por línea.
+    private void probarLotes(ConductorExterno repetida) throws Exception {
+        var http = HttpClient.newHttpClient();
+        // La misma colisión se entrega en REST con el código y los campos que necesita el formulario.
+        var duplicada = autorizado("/api/v1/integracion-conductores").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(new JsonMapper().writeValueAsString(repetida))).build();
+        var conflicto = http.send(duplicada, HttpResponse.BodyHandlers.ofString());
+        assertEquals(409, conflicto.statusCode());
+        assertEquals(3, new JsonMapper().readTree(conflicto.body()).path("campos").size());
+        var contrato = http.send(rest("/ws/conductores?wsdl").GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertTrue(contrato.body().contains("enviarLote"), contrato.body());
+        Element consulta = raiz(NS, "consultarCargaRequest");
+        agregar(consulta, "credencial", "incorrecta");
+        agregar(consulta, "cargaId", 1);
+        assertNotNull(cliente.enviar("consultarCarga", consulta).error());
+
+        Element inicial = lote(0, 2);
+        assertNotNull(cliente.enviar("enviarLote", inicial).error());
+        escribir(inicial, repetida);
+        escribir(inicial, new ConductorExterno("x", "GAA-1234", "Eva", "Luz", "123", "eva@example.test"));
+        var envio = cliente.enviar("enviarLote", inicial);
+        assertNull(envio.error(), envio.error());
+        var r = envio.respuesta();
+        assertEquals("EN_PROCESO", texto(r,"estado"));
+        assertEquals("1", texto(r,"duplicadas"));
+        assertEquals("1", texto(r,"rechazadas"));
+        assertEquals("2", texto(hijo(r,NS,"error"),"linea"));
+        long id = Long.parseLong(texto(r,"cargaId"));
+
+        var fin = lote(id, 4);
+        escribir(fin, new ConductorExterno("z", "GAA-1234", "Eva", "Luz", "1710034107", "eva@example.test"));
+        var ultimo = cliente.enviar("enviarLote", fin);
+        assertNull(ultimo.error(), ultimo.error());
+        assertNotNull(cliente.enviar("enviarLote", fin).error());
+        hijo(consulta,NS,"credencial").setTextContent(ESQUEMA);
+        hijo(consulta,NS,"cargaId").setTextContent(Long.toString(id));
+        var resumen = cliente.enviar("consultarCarga", consulta).respuesta();
+        assertEquals("COMPLETADA", texto(resumen,"estado"));
+        assertEquals("1", texto(resumen,"insertadas"));
+        var historial = http.send(autorizado("/api/v1/integracion-conductores/cargas").GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, historial.statusCode());
+        assertTrue(historial.body().contains("ensayo.csv"));
+        var detalle = http.send(autorizado("/api/v1/integracion-conductores/cargas/" + id + "/errores")
+                .GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, detalle.statusCode());
+        assertEquals(2, new JsonMapper().readTree(detalle.body()).size());
+    }
+
+    // Ensayo opcional del archivo de entrega. El esquema completo se retira en AfterAll.
+    private void probarArchivoMixto() throws Exception {
+        var ruta = java.nio.file.Path.of("datos/conductores_50000.csv");
+        long carga = 0;
+        int enviadas = 0;
+        int incidencias = 0;
+        try (var lector = java.nio.file.Files.newBufferedReader(ruta)) {
+            lector.readLine();
+            for (int n=0; n<50; n++) {
+                var bloque = lote(carga, enviadas+2);
+                hijo(bloque, NS, "archivo").setTextContent(ruta.getFileName().toString());
+                hijo(bloque, NS, "total").setTextContent("50000");
+                for (int j=0; j<1000; j++) {
+                    String[] c = lector.readLine().split(",", -1);
+                    escribir(bloque, new ConductorExterno(c[0],c[1],c[2],c[3],c[4],c[5]));
+                }
+                var envio = cliente.enviar("enviarLote", bloque);
+                assertNull(envio.error(), envio.error());
+                var r = envio.respuesta();
+                carga = Long.parseLong(texto(r,"cargaId"));
+                enviadas += 1000;
+                incidencias += r.getElementsByTagNameNS(NS,"error").getLength();
+                if (n==49) {
+                    System.out.println("LOTE MIXTO " + texto(r,"insertadas") + " / " + texto(r,"duplicadas") + " / " + texto(r,"rechazadas"));
+                    assertEquals("COMPLETADA", texto(r,"estado"));
+                    assertEquals("49000", texto(r,"insertadas"));
+                    assertEquals("250", texto(r,"duplicadas"));
+                    assertEquals("750", texto(r,"rechazadas"));
+                    assertEquals(1000, incidencias);
+                }
+            }
+        }
+    }
+
+    private Element lote(long id, int linea) {
+        var lote = raiz(NS,"enviarLoteRequest");
+        agregar(lote,"credencial", ESQUEMA);
+        agregar(lote,"cargaId", id);
+        agregar(lote,"archivo", "ensayo.csv");
+        agregar(lote,"total", 3);
+        agregar(lote,"primeraLinea", linea);
+        return lote;
     }
 
     @Test
@@ -204,27 +336,26 @@ class IntegracionConductoresPostgresTest {
     }
 
     @Test
-    void intermediarioRequiereSesionYExponeCargaYExportacion() throws Exception {
-        HttpClient http = HttpClient.newBuilder().cookieHandler(new CookieManager()).build();
+    void intermediarioRequiereJWTYExponeCargaYExportacion() throws Exception {
+        HttpClient http = HttpClient.newHttpClient();
         var directorio = rest("/api/v1/integracion-conductores").GET().build();
         assertEquals(401, http.send(directorio, HttpResponse.BodyHandlers.discarding()).statusCode());
-        var login = rest("/fixture/sesion").POST(HttpRequest.BodyPublishers.noBody()).build();
-        assertEquals(200, http.send(login, HttpResponse.BodyHandlers.discarding()).statusCode());
-        assertEquals(200, http.send(directorio, HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(200, http.send(autorizado("/api/v1/integracion-conductores").GET().build(),
+                HttpResponse.BodyHandlers.discarding()).statusCode());
 
         // Carga un CSV con reversión a través de la misma ruta multipart que usa React.
         String cuerpo = "--fixture\r\nContent-Disposition: form-data; name=\"archivo\"; filename=\"prueba.csv\"\r\n"
                 + "Content-Type: text/csv\r\n\r\nid,placa,nombre,apellido,cedula,correo\n"
                 + "fixture-1,GZZ-8888,María,Ávila,1710034099,maria@example.test\n"
                 + "fila,incompleta\n\r\n--fixture--\r\n";
-        var cargar = rest("/api/v1/integracion-conductores/ensayos")
+        var cargar = autorizado("/api/v1/integracion-conductores/ensayos")
                 .header("Content-Type", "multipart/form-data; boundary=fixture")
                 .POST(HttpRequest.BodyPublishers.ofString(cuerpo)).build();
         var inicio = http.send(cargar, HttpResponse.BodyHandlers.ofString());
         assertEquals(202, inicio.statusCode(), inicio.body());
         var json = JsonMapper.builder().build();
         String id = json.readTree(inicio.body()).get("id").asText();
-        var lista = rest("/api/v1/integracion-conductores/ensayos").GET().build();
+        var lista = autorizado("/api/v1/integracion-conductores/ensayos").GET().build();
         boolean completo = false;
         long limite = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
         while (System.nanoTime() < limite && !completo) {
@@ -250,7 +381,7 @@ class IntegracionConductoresPostgresTest {
         }
         assertTrue(completo, "El ensayo REST debe finalizar");
 
-        var exportar = rest("/api/v1/integracion-conductores/csv?cedula=1710034099").GET().build();
+        var exportar = autorizado("/api/v1/integracion-conductores/csv?cedula=1710034099").GET().build();
         var csv = http.send(exportar, HttpResponse.BodyHandlers.ofString());
         assertEquals(200, csv.statusCode());
         assertEquals("id,placa,nombre,apellido,cedula,correo", csv.body().strip());

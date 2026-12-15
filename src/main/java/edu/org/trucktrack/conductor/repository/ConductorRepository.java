@@ -11,7 +11,8 @@ import java.util.Optional;
  * Define las operaciones CRUD y consultas de apoyo.
  */
 public interface ConductorRepository {
-    List<Conductor> findAll();              // R: consultar todos los conductores
+    record Pagina(List<Conductor> filas, long total) {}
+    Pagina listar(String placa, String ruta, String estado, int pagina, int limite);
     Optional<Conductor> findById(Long id);  // R: consultar un conductor por su ID
     boolean existsByPlaca(String placa);     // Apoyo: comprobar si la placa ya existe
     boolean existsByPlacaAndIdNot(String placa, Long id);  // Apoyo: comprobar si otro conductor tiene esa placa

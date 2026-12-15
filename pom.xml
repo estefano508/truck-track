@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -25,6 +24,11 @@
     </properties>
 
     <dependencies>
+        <!-- BCrypt sin instalar una segunda cadena de filtros HTTP. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
 
         <!-- Spring MVC, Servlets y controladores REST -->
         <dependency>

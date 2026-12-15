@@ -1,0 +1,39 @@
+{
+  "caso": "D",
+  "lote": 1000,
+  "filas": 30000,
+  "ms": 11281.60009765625,
+  "filasSegundo": 2659.1972539633357,
+  "solapamientoMs": 10584.60009765625,
+  "sesiones": [
+    {
+      "llamadas": 10,
+      "inicio": 1797302130869.5,
+      "fin": 1797302142143.8,
+      "id": 7,
+      "pantalla": "Lote 10 de 10 · 11.28 s · 886 filas/s"
+    },
+    {
+      "llamadas": 10,
+      "inicio": 1797302130920.2,
+      "fin": 1797302141565.0999,
+      "id": 5,
+      "pantalla": "Lote 10 de 10 · 10.65 s · 939 filas/s"
+    },
+    {
+      "llamadas": 10,
+      "inicio": 1797302130862.2,
+      "fin": 1797302141504.8,
+      "id": 6,
+      "pantalla": "Lote 10 de 10 · 10.66 s · 938 filas/s"
+    }
+  ],
+  "edge": "158.0.4370.61",
+  "maximoPool": 10,
+  "activasPico": 3,
+  "esperandoPico": 0,
+  "postgres": "18.1",
+  "altas": 30000,
+  "duplicadas": 0,
+  "rechazadas": 0
+}

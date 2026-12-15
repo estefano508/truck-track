@@ -51,3 +51,7 @@
 @media (max-width: 790px) {
     .integracion-formularios { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* El resultado por línea queda separado del resumen de cada archivo. */
+.detalle-importacion { border-top: 1px solid #dce7df; margin-top: 16px; padding-top: 14px; }
+.detalle-importacion h3 { font-size: 15px; color: #274735; margin-bottom: 12px; }

@@ -1,14 +1,13 @@
-# Ruta+ · Gestión de flota
+# Truck Track · Gestión de flota
 
 Panel para planificar recorridos, registrar entregas, controlar combustible y comparar la distancia prevista con la lectura real del odómetro. Los administradores consultan la flota completa; cada conductor ve únicamente sus recorridos, reportes y notificaciones.
 
 ## Puesta en marcha
 
-1. Configura PostgreSQL con PostGIS y las credenciales indicadas en `src/main/resources/application.properties`. Al iniciar el backend, `schema.sql` prepara las tablas y el índice espacial; el importador carga de forma idempotente el GeoJSON incluido.
-2. Desde la raíz del proyecto inicia el API: `.\mvnw.cmd spring-boot:run`.
-3. Copia `.env.example` como `.env.local` en esta carpeta y define una clave de Google Maps restringida para el dominio local.
-4. Habilita en el proyecto de Google Cloud Maps JavaScript API, Routes API y Places API (New). Restringe la clave por referente HTTP y limita las APIs habilitadas.
-5. Ejecuta `npm install` y `npm run dev`. Abre la URL que muestra Vite.
+1. Sigue la [instalación del servidor](../README.md) y abre una terminal en la carpeta frontend.
+2. Copia `.env.example` como `.env.local` en esta carpeta y define una clave de Google Maps restringida para el dominio local.
+3. Habilita en el proyecto de Google Cloud Maps JavaScript API, Routes API y Places API (New). Restringe la clave por referente HTTP y limita las APIs habilitadas.
+4. Ejecuta `npm run dev`. Abre la URL que muestra Vite.
 
 Google Maps requiere una clave válida para mostrar el mapa, calcular rutas con Routes API y localizar gasolineras con Places API (New). Sin ella, la aplicación explica cómo habilitarlo y el resto del panel continúa disponible.
 
@@ -34,6 +33,6 @@ Las imágenes y facturas se limitan a 2 MB; se admiten fotos JPG, PNG y WebP, y 
 
 ## Roles y API
 
-El registro público crea cuentas de conductor; el rol administrador debe asignarse desde la administración de usuarios/base de datos. El backend sirve los recorridos con `ViajeServlet` y distribuye responsabilidades entre `ViajeService`, `ViajeRepository` y `JdbcViajeRepository`. Las rutas de conductores requieren rol `ADMIN`; los viajes y alertas se filtran por la sesión, excepto para administradores.
+El registro público crea cuentas de conductor; el servidor crea el primer administrador durante el arranque. El backend sirve los recorridos con `ViajeServlet` y distribuye responsabilidades entre `ViajeService`, `ViajeRepository` y `JdbcViajeRepository`. Las rutas de conductores requieren rol `ADMIN`; los viajes y alertas se filtran por la sesión, excepto para administradores.
 
 Rutas principales: `GET/POST /api/v1/viajes`, `POST /api/v1/viajes/{id}/finalizar`, `POST /api/v1/viajes/{id}/combustible`, `POST /api/v1/viajes/{id}/alerta` y `GET /api/v1/viajes/notificaciones`.

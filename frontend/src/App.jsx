@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { obtenerUsuarioActual } from "./services/authService";
 
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
@@ -8,6 +10,21 @@ import Operaciones from "./pages/Operaciones";
 import IntegracionConductores from "./pages/IntegracionConductores";
 
 import "./styles/estilos.css";
+
+// Esperar la respuesta del servidor evita mostrar datos de administración sin permiso.
+function SoloAdmin({ children }) {
+  const [perfil, setPerfil] = useState(null);
+  useEffect(() => {
+    let activo = true;
+    obtenerUsuarioActual().then(usuario => {
+      if (activo) setPerfil(usuario);
+    }).catch(() => { if (activo) setPerfil(false); });
+    return () => { activo = false; };
+  }, []);
+  if (perfil === null) return <p>Verificando permisos…</p>;
+  if (!perfil) return <Navigate to="/login" replace />;
+  return perfil.rol === "ADMIN" ? children : <Navigate to="/operaciones" replace />;
+}
 
 function App() {
 
@@ -21,8 +38,8 @@ function App() {
 
           <Route path="/registro" element={<Registro />} />
 
-          <Route path="/conductores" element={<Conductores />} />
-          <Route path="/conductores/soap" element={<IntegracionConductores />} />
+          <Route path="/conductores" element={<SoloAdmin><Conductores /></SoloAdmin>} />
+          <Route path="/conductores/soap" element={<SoloAdmin><IntegracionConductores /></SoloAdmin>} />
 
           <Route path="/operaciones" element={<Operaciones />} />
 

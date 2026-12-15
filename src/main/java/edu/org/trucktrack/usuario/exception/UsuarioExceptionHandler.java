@@ -1,5 +1,6 @@
 package edu.org.trucktrack.usuario.exception;
 
+import edu.org.trucktrack.validacion.service.CamposInvalidos;
 import edu.org.trucktrack.usuario.dto.ErrorResponse;
 import edu.org.trucktrack.usuario.repository.UsuarioAccesoDatosException;
 import edu.org.trucktrack.usuario.repository.UsuarioDuplicadoException;
@@ -32,7 +33,12 @@ public class UsuarioExceptionHandler {
             UsuarioDuplicadoException exception) {
 
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(exception.getMessage()));
+                .body(new ErrorResponse(exception.getMessage(), exception.campos()));
+    }
+
+    @ExceptionHandler(CamposInvalidos.class)
+    public ResponseEntity<ErrorResponse> campos(CamposInvalidos error) {
+        return ResponseEntity.badRequest().body(new ErrorResponse(error.getMessage(), error.campos()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

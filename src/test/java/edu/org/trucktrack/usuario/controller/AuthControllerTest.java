@@ -31,7 +31,7 @@ class AuthControllerTest {
     void configurar() {
         authService = mock(AuthService.class);
         mockMvc = MockMvcBuilders
-                .standaloneSetup(new AuthController(authService))
+                .standaloneSetup(new AuthController(authService, new JwtService("a".repeat(32))))
                 .setControllerAdvice(new UsuarioExceptionHandler())
                 .build();
     }
@@ -57,6 +57,7 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isString())
                 .andExpect(jsonPath("$.username").value("ana"))
                 .andExpect(jsonPath("$.rol").value("VENDEDOR"));
     }
@@ -72,6 +73,8 @@ class AuthControllerTest {
                                 }
                                 """))
                 .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.username").isString())
+                .andExpect(jsonPath("$.campos.password").isString())
                 .andExpect(jsonPath("$.error")
                         .value("Los datos enviados no son válidos"));
     }

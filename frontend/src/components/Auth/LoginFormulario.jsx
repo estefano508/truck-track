@@ -1,20 +1,11 @@
-
-import { useState } from "react";
+import { useFormulario } from "../../validacion/useFormulario";
+import { login } from "../../validacion/esquemas";
 import MarcaFlota from "../MarcaFlota";
 
 function LoginFormulario({ onIniciarSesion, onIrRegistro }) {
 
-    const [usuario, setUsuario] = useState("");
-    const [clave, setClave] = useState("");
-
-    async function manejarLogin(evento) {
-        evento.preventDefault();
-
-        const datos = {
-            username: usuario.trim(),
-            password: clave
-        };
-
+    const form = useFormulario(login);
+    async function guardar(datos) {
         await onIniciarSesion(datos);
     }
 
@@ -25,7 +16,7 @@ function LoginFormulario({ onIniciarSesion, onIrRegistro }) {
             <h1>Iniciar sesión</h1>
             <p>Ingresa tus credenciales para administrar tu flota.</p>
 
-            <form onSubmit={manejarLogin}>
+            <form noValidate onSubmit={form.enviar(guardar)}>
 
                 <label htmlFor="usuarioLogin">
                     Nombre de usuario
@@ -34,11 +25,11 @@ function LoginFormulario({ onIniciarSesion, onIrRegistro }) {
                 <input
                     id="usuarioLogin"
                     type="text"
-                    value={usuario}
-                    onChange={(e) => setUsuario(e.target.value)}
+                    {...form.campo("username")}
                     placeholder="Ingresa tu usuario"
                     required
                 />
+                {form.aviso("username")}
 
                 <label htmlFor="claveLogin">
                     Contraseña
@@ -47,13 +38,14 @@ function LoginFormulario({ onIniciarSesion, onIrRegistro }) {
                 <input
                     id="claveLogin"
                     type="password"
-                    value={clave}
-                    onChange={(e) => setClave(e.target.value)}
+                    {...form.campo("password")}
                     placeholder="Ingresa tu contraseña"
                     required
                 />
+                {form.aviso("password")}
 
-                <button type="submit">
+                {form.aviso("root")}
+                <button type="submit" disabled={form.bloqueado}>
                     Iniciar sesión
                 </button>
 

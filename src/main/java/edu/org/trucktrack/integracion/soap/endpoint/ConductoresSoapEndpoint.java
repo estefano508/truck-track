@@ -1,8 +1,12 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.soap.endpoint;
 
-import static edu.org.trucktrack.integracion.XmlConductores.*;
+import edu.org.trucktrack.integracion.config.ConductoresSoapConfig;
+import edu.org.trucktrack.integracion.service.ConductorExternoService;
+import edu.org.trucktrack.integracion.service.ImportacionCsvService;
+
 import java.util.Base64;
 import java.util.UUID;
+
 import org.springframework.ws.server.endpoint.annotation.Endpoint;
 import org.springframework.ws.server.endpoint.annotation.PayloadRoot;
 import org.springframework.ws.server.endpoint.annotation.RequestPayload;
@@ -11,12 +15,14 @@ import org.springframework.ws.transport.context.TransportContextHolder;
 import org.springframework.ws.transport.http.HttpServletConnection;
 import org.w3c.dom.Element;
 
+import static edu.org.trucktrack.integracion.soap.xml.XmlConductores.*;
+
 @Endpoint
-class ConductoresSoapEndpoint {
+public class ConductoresSoapEndpoint {
     private final ConductorExternoService conductores;
     private final ImportacionCsvService importar;
 
-    ConductoresSoapEndpoint(ConductorExternoService conductores, ImportacionCsvService importar) {
+    public ConductoresSoapEndpoint(ConductorExternoService conductores, ImportacionCsvService importar) {
         this.conductores = conductores;
         this.importar = importar;
     }
@@ -103,7 +109,7 @@ class ConductoresSoapEndpoint {
     }
 
     // El despachador es compartido con Accidentes; exige el filtro del módulo.
-    private static void verificarRuta() {
+    static void verificarRuta() {
         var contexto = TransportContextHolder.getTransportContext();
         if (contexto != null && contexto.getConnection() instanceof HttpServletConnection http
                 && Boolean.TRUE.equals(http.getHttpServletRequest().getAttribute(ConductoresSoapConfig.RUTA))) return;

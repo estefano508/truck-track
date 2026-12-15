@@ -1,0 +1,25 @@
+{
+  "caso": "C",
+  "lote": 1000,
+  "filas": 50000,
+  "ms": 42198.199951171875,
+  "filasSegundo": 1184.8846646979184,
+  "solapamientoMs": 42198.199951171875,
+  "sesiones": [
+    {
+      "llamadas": 50,
+      "inicio": 1797302062237.9,
+      "fin": 1797302104436.0999,
+      "id": 4,
+      "pantalla": "Lote 50 de 50 · 42.20 s · 1.185 filas/s"
+    }
+  ],
+  "edge": "158.0.4370.61",
+  "maximoPool": 10,
+  "activasPico": 1,
+  "esperandoPico": 0,
+  "postgres": "18.1",
+  "altas": 49000,
+  "duplicadas": 250,
+  "rechazadas": 750
+}

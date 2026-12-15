@@ -1,3 +1,4 @@
+import { apiFetch } from "./apiClient";
 
 const API_URL = "/api/conductores";
 
@@ -23,15 +24,15 @@ async function procesarRespuesta(respuesta) {
             resultado ||
             `Error HTTP: ${respuesta.status}`;
 
-        throw new Error(mensaje);
+        throw Object.assign(new Error(mensaje), { campos: resultado?.campos });
     }
 
     return resultado;
 }
 
 // Consultar todos los conductores con filtros opcionales.
-export async function listarConductores(filtros = {}) {
-    const parametros = new URLSearchParams();
+export async function listarConductores(filtros = {}, pagina = 0) {
+    const parametros = new URLSearchParams({ pagina, limite: 20 });
 
     if (filtros.placa) {
         parametros.append("placa", filtros.placa);
@@ -49,21 +50,21 @@ export async function listarConductores(filtros = {}) {
         ? `${API_URL}?${parametros.toString()}`
         : API_URL;
 
-    const respuesta = await fetch(url);
+    const respuesta = await apiFetch(url);
 
-    return procesarRespuesta(respuesta);
+    return { filas: await procesarRespuesta(respuesta), total: Number(respuesta.headers.get("X-Total-Count")) };
 }
 
 // Consultar un conductor por su ID.
 export async function obtenerConductor(id) {
-    const respuesta = await fetch(`${API_URL}/${id}`);
+    const respuesta = await apiFetch(`${API_URL}/${id}`);
 
     return procesarRespuesta(respuesta);
 }
 
 // Registrar un conductor.
 export async function registrarConductor(datos) {
-    const respuesta = await fetch(API_URL, {
+    const respuesta = await apiFetch(API_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -76,7 +77,7 @@ export async function registrarConductor(datos) {
 
 // Actualizar un conductor.
 export async function actualizarConductor(id, datos) {
-    const respuesta = await fetch(`${API_URL}/${id}`, {
+    const respuesta = await apiFetch(`${API_URL}/${id}`, {
         method: "PUT",
         headers: {
             "Content-Type": "application/json"
@@ -89,7 +90,7 @@ export async function actualizarConductor(id, datos) {
 
 // Eliminar un conductor.
 export async function eliminarConductor(id) {
-    const respuesta = await fetch(`${API_URL}/${id}`, {
+    const respuesta = await apiFetch(`${API_URL}/${id}`, {
         method: "DELETE"
     });
 

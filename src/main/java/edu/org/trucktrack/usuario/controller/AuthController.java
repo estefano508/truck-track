@@ -35,7 +35,11 @@ public class AuthController {
 
     private final AuthService authService;
 
-    public AuthController(AuthService authService) {
+    public record LoginRespuesta(String username, String nombre, String rol, String correo, String token) {}
+    private final JwtService jwt;
+
+    public AuthController(AuthService authService, JwtService jwt) {
+        this.jwt = jwt;
         this.authService = authService;
     }
 
@@ -44,7 +48,7 @@ public class AuthController {
      * Verifica las credenciales del usuario.
      */
     @PostMapping("/login")
-    public ResponseEntity<UsuarioResponse> login(
+    public ResponseEntity<LoginRespuesta> login(
             @Valid @RequestBody LoginRequest datos,
             HttpServletRequest request) {
 
@@ -54,12 +58,11 @@ public class AuthController {
         ).orElseThrow(() -> new CredencialesInvalidasException(
                 "Credenciales incorrectas"));
 
-        request.getSession(true)
-                .setAttribute(USUARIO_SESION, usuario);
-
-        return ResponseEntity.ok(
-                UsuarioMapper.desdeModelo(usuario)
-        );
+        // Se conserva el perfil en la respuesta para las pantallas existentes.
+        var perfil = UsuarioMapper.desdeModelo(usuario);
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+                .body(new LoginRespuesta(perfil.username(), perfil.nombre(), perfil.rol(),
+                        perfil.correo(), jwt.emitir(perfil.username())));
     }
 
     /**
@@ -80,10 +83,7 @@ public class AuthController {
     public ResponseEntity<UsuarioResponse> usuarioActual(
             HttpServletRequest request) {
 
-        var sesion = request.getSession(false);
-        Usuario usuario = sesion == null
-                ? null
-                : (Usuario) sesion.getAttribute(USUARIO_SESION);
+        Usuario usuario = (Usuario) request.getAttribute(USUARIO_SESION);
 
         if (usuario == null) {
             throw new CredencialesInvalidasException(

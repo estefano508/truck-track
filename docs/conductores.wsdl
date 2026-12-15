@@ -1,137 +1,156 @@
-﻿<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:sch="https://trucktrack.edu.org/conductores" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="https://trucktrack.edu.org/conductores" targetNamespace="https://trucktrack.edu.org/conductores">
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:sch="https://trucktrack.edu.org/conductores" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="https://trucktrack.edu.org/conductores" targetNamespace="https://trucktrack.edu.org/conductores">
   <wsdl:types>
     <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified" targetNamespace="https://trucktrack.edu.org/conductores">
-      <!-- Contrato de los conductores externos y las mÃ©tricas de importaciÃ³n. -->
-      <xs:complexType name="Conductor">
-        <xs:sequence>
-          <xs:element name="id" type="xs:string" />
-          <xs:element name="placa" type="xs:string" />
-          <xs:element name="nombre" type="xs:string" />
-          <xs:element name="apellido" type="xs:string" />
-          <xs:element name="cedula" type="xs:string" />
-          <xs:element name="correo" type="xs:string" />
-        </xs:sequence>
-      </xs:complexType>
-      <xs:element name="registrarConductorRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="conductor" type="tns:Conductor" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="registrarConductorResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="conductor" type="tns:Conductor" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="listarConductoresRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element minOccurs="0" name="nombre" type="xs:string" />
-            <xs:element minOccurs="0" name="apellido" type="xs:string" />
-            <xs:element minOccurs="0" name="cedula" type="xs:string" />
-            <xs:element minOccurs="0" name="placa" type="xs:string" />
-            <xs:element minOccurs="0" name="pagina" type="xs:int" />
-            <xs:element minOccurs="0" name="limite" type="xs:int" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="listarConductoresResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="total" type="xs:nonNegativeInteger" />
-            <xs:element maxOccurs="unbounded" minOccurs="0" name="conductor" type="tns:Conductor" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="buscarConductorPorCedulaRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="cedula" type="xs:string" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="buscarConductorPorCedulaResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element minOccurs="0" name="conductor" type="tns:Conductor" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="buscarConductorPorPlacaRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="placa" type="xs:string" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="buscarConductorPorPlacaResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element minOccurs="0" name="conductor" type="tns:Conductor" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="contarConductoresRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element minOccurs="0" name="nombre" type="xs:string" />
-            <xs:element minOccurs="0" name="apellido" type="xs:string" />
-            <xs:element minOccurs="0" name="cedula" type="xs:string" />
-            <xs:element minOccurs="0" name="placa" type="xs:string" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="contarConductoresResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="total" type="xs:nonNegativeInteger" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="importarConductoresCSVRequest">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="csv" type="xs:base64Binary" />
-            <xs:element minOccurs="0" name="prueba" type="xs:boolean" />
-            <xs:element minOccurs="0" name="sinGuardar" type="xs:boolean" />
-            <xs:element minOccurs="0" name="lotes" type="xs:boolean" />
-            <xs:element minOccurs="0" name="ejecucion" type="xs:string" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-      <xs:element name="importarConductoresCSVResponse">
-        <xs:complexType>
-          <xs:sequence>
-            <xs:element name="recibidos" type="xs:long" />
-            <xs:element name="registrados" type="xs:long" />
-            <xs:element name="duplicados" type="xs:long" />
-            <xs:element name="rechazados" type="xs:long" />
-            <xs:element name="csvBytes" type="xs:long" />
-            <xs:element name="lecturaMs" type="xs:long" />
-            <xs:element name="insercionMs" type="xs:long" />
-            <xs:element name="totalServidorMs" type="xs:long" />
-            <xs:element name="heapMaxBytes" type="xs:long" />
-            <xs:element name="cpuHiloMs" type="xs:long" />
-            <xs:element name="sinGuardar" type="xs:boolean" />
-          </xs:sequence>
-        </xs:complexType>
-      </xs:element>
-    </xs:schema>
+  <!-- Contrato de los conductores externos y las métricas de importación. -->
+  <xs:complexType name="Conductor"><xs:sequence>
+      <xs:element name="id" type="xs:string"/>
+      <xs:element name="placa" type="xs:string"/>
+      <xs:element name="nombre" type="xs:string"/>
+      <xs:element name="apellido" type="xs:string"/>
+      <xs:element name="cedula" type="xs:string"/>
+      <xs:element name="correo" type="xs:string"/>
+  </xs:sequence></xs:complexType>
+  <xs:element name="registrarConductorRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="registrarConductorResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="listarConductoresRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element minOccurs="0" name="nombre" type="xs:string"/>
+      <xs:element minOccurs="0" name="apellido" type="xs:string"/>
+      <xs:element minOccurs="0" name="cedula" type="xs:string"/>
+      <xs:element minOccurs="0" name="placa" type="xs:string"/>
+      <xs:element minOccurs="0" name="pagina" type="xs:int"/>
+      <xs:element minOccurs="0" name="limite" type="xs:int"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="listarConductoresResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="total" type="xs:nonNegativeInteger"/>
+      <xs:element maxOccurs="unbounded" minOccurs="0" name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorCedulaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="cedula" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorCedulaResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element minOccurs="0" name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorPlacaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="placa" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="buscarConductorPorPlacaResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element minOccurs="0" name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="contarConductoresRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element minOccurs="0" name="nombre" type="xs:string"/>
+      <xs:element minOccurs="0" name="apellido" type="xs:string"/>
+      <xs:element minOccurs="0" name="cedula" type="xs:string"/>
+      <xs:element minOccurs="0" name="placa" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="contarConductoresResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="total" type="xs:nonNegativeInteger"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="importarConductoresCSVRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="csv" type="xs:base64Binary"/>
+      <xs:element minOccurs="0" name="prueba" type="xs:boolean"/>
+      <xs:element minOccurs="0" name="sinGuardar" type="xs:boolean"/>
+      <xs:element minOccurs="0" name="lotes" type="xs:boolean"/>
+      <xs:element minOccurs="0" name="ejecucion" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="importarConductoresCSVResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="recibidos" type="xs:long"/>
+      <xs:element name="registrados" type="xs:long"/>
+      <xs:element name="duplicados" type="xs:long"/>
+      <xs:element name="rechazados" type="xs:long"/>
+      <xs:element name="csvBytes" type="xs:long"/>
+      <xs:element name="lecturaMs" type="xs:long"/>
+      <xs:element name="insercionMs" type="xs:long"/>
+      <xs:element name="totalServidorMs" type="xs:long"/>
+      <xs:element name="heapMaxBytes" type="xs:long"/>
+      <xs:element name="cpuHiloMs" type="xs:long"/>
+      <xs:element name="sinGuardar" type="xs:boolean"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <!-- La primera petición usa cargaId cero. Las siguientes continúan desde la línea confirmada. -->
+  <xs:element name="enviarLoteRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="credencial" type="xs:string"/>
+      <xs:element name="cargaId" type="xs:long"/>
+      <xs:element name="archivo" type="xs:string"/>
+      <xs:element name="total" type="xs:int"/>
+      <xs:element name="primeraLinea" type="xs:int"/>
+      <xs:element maxOccurs="1000" name="conductor" type="tns:Conductor"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="consultarCargaRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="credencial" type="xs:string"/>
+      <xs:element name="cargaId" type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:complexType name="ResumenCarga"><xs:sequence>
+    <xs:element name="cargaId" type="xs:long"/>
+    <xs:element name="estado" type="xs:string"/>
+    <xs:element name="total" type="xs:int"/>
+    <xs:element name="insertadas" type="xs:int"/>
+    <xs:element name="duplicadas" type="xs:int"/>
+    <xs:element name="rechazadas" type="xs:int"/>
+    <xs:element maxOccurs="1000" minOccurs="0" name="error">
+      <xs:complexType><xs:sequence>
+        <xs:element name="linea" type="xs:int"/>
+        <xs:element name="tipo" type="xs:string"/>
+        <xs:element name="mensaje" type="xs:string"/>
+      </xs:sequence></xs:complexType>
+    </xs:element>
+  </xs:sequence></xs:complexType>
+  <xs:element name="enviarLoteResponse" type="tns:ResumenCarga"/>
+  <xs:element name="consultarCargaResponse" type="tns:ResumenCarga"/>
+</xs:schema>
   </wsdl:types>
+  <wsdl:message name="contarConductoresResponse">
+    <wsdl:part element="tns:contarConductoresResponse" name="contarConductoresResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="buscarConductorPorCedulaResponse">
+    <wsdl:part element="tns:buscarConductorPorCedulaResponse" name="buscarConductorPorCedulaResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="buscarConductorPorCedulaRequest">
+    <wsdl:part element="tns:buscarConductorPorCedulaRequest" name="buscarConductorPorCedulaRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="consultarCargaRequest">
+    <wsdl:part element="tns:consultarCargaRequest" name="consultarCargaRequest">
+    </wsdl:part>
+  </wsdl:message>
   <wsdl:message name="listarConductoresRequest">
     <wsdl:part element="tns:listarConductoresRequest" name="listarConductoresRequest">
     </wsdl:part>
   </wsdl:message>
   <wsdl:message name="listarConductoresResponse">
     <wsdl:part element="tns:listarConductoresResponse" name="listarConductoresResponse">
-    </wsdl:part>
-  </wsdl:message>
-  <wsdl:message name="contarConductoresResponse">
-    <wsdl:part element="tns:contarConductoresResponse" name="contarConductoresResponse">
     </wsdl:part>
   </wsdl:message>
   <wsdl:message name="importarConductoresCSVResponse">
@@ -142,16 +161,12 @@
     <wsdl:part element="tns:buscarConductorPorPlacaRequest" name="buscarConductorPorPlacaRequest">
     </wsdl:part>
   </wsdl:message>
-  <wsdl:message name="buscarConductorPorCedulaResponse">
-    <wsdl:part element="tns:buscarConductorPorCedulaResponse" name="buscarConductorPorCedulaResponse">
-    </wsdl:part>
-  </wsdl:message>
   <wsdl:message name="contarConductoresRequest">
     <wsdl:part element="tns:contarConductoresRequest" name="contarConductoresRequest">
     </wsdl:part>
   </wsdl:message>
-  <wsdl:message name="buscarConductorPorCedulaRequest">
-    <wsdl:part element="tns:buscarConductorPorCedulaRequest" name="buscarConductorPorCedulaRequest">
+  <wsdl:message name="consultarCargaResponse">
+    <wsdl:part element="tns:consultarCargaResponse" name="consultarCargaResponse">
     </wsdl:part>
   </wsdl:message>
   <wsdl:message name="registrarConductorRequest">
@@ -170,104 +185,142 @@
     <wsdl:part element="tns:registrarConductorResponse" name="registrarConductorResponse">
     </wsdl:part>
   </wsdl:message>
+  <wsdl:message name="enviarLoteRequest">
+    <wsdl:part element="tns:enviarLoteRequest" name="enviarLoteRequest">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="enviarLoteResponse">
+    <wsdl:part element="tns:enviarLoteResponse" name="enviarLoteResponse">
+    </wsdl:part>
+  </wsdl:message>
   <wsdl:portType name="ConductoresPort">
-    <wsdl:operation name="listarConductores">
-      <wsdl:input message="tns:listarConductoresRequest" name="listarConductoresRequest">
-      </wsdl:input>
-      <wsdl:output message="tns:listarConductoresResponse" name="listarConductoresResponse">
-      </wsdl:output>
-    </wsdl:operation>
     <wsdl:operation name="contarConductores">
       <wsdl:input message="tns:contarConductoresRequest" name="contarConductoresRequest">
-      </wsdl:input>
+    </wsdl:input>
       <wsdl:output message="tns:contarConductoresResponse" name="contarConductoresResponse">
-      </wsdl:output>
-    </wsdl:operation>
-    <wsdl:operation name="importarConductoresCSV">
-      <wsdl:input message="tns:importarConductoresCSVRequest" name="importarConductoresCSVRequest">
-      </wsdl:input>
-      <wsdl:output message="tns:importarConductoresCSVResponse" name="importarConductoresCSVResponse">
-      </wsdl:output>
-    </wsdl:operation>
-    <wsdl:operation name="buscarConductorPorPlaca">
-      <wsdl:input message="tns:buscarConductorPorPlacaRequest" name="buscarConductorPorPlacaRequest">
-      </wsdl:input>
-      <wsdl:output message="tns:buscarConductorPorPlacaResponse" name="buscarConductorPorPlacaResponse">
-      </wsdl:output>
+    </wsdl:output>
     </wsdl:operation>
     <wsdl:operation name="buscarConductorPorCedula">
       <wsdl:input message="tns:buscarConductorPorCedulaRequest" name="buscarConductorPorCedulaRequest">
-      </wsdl:input>
+    </wsdl:input>
       <wsdl:output message="tns:buscarConductorPorCedulaResponse" name="buscarConductorPorCedulaResponse">
-      </wsdl:output>
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarCarga">
+      <wsdl:input message="tns:consultarCargaRequest" name="consultarCargaRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:consultarCargaResponse" name="consultarCargaResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="listarConductores">
+      <wsdl:input message="tns:listarConductoresRequest" name="listarConductoresRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:listarConductoresResponse" name="listarConductoresResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="importarConductoresCSV">
+      <wsdl:input message="tns:importarConductoresCSVRequest" name="importarConductoresCSVRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:importarConductoresCSVResponse" name="importarConductoresCSVResponse">
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="buscarConductorPorPlaca">
+      <wsdl:input message="tns:buscarConductorPorPlacaRequest" name="buscarConductorPorPlacaRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:buscarConductorPorPlacaResponse" name="buscarConductorPorPlacaResponse">
+    </wsdl:output>
     </wsdl:operation>
     <wsdl:operation name="registrarConductor">
       <wsdl:input message="tns:registrarConductorRequest" name="registrarConductorRequest">
-      </wsdl:input>
+    </wsdl:input>
       <wsdl:output message="tns:registrarConductorResponse" name="registrarConductorResponse">
-      </wsdl:output>
+    </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="enviarLote">
+      <wsdl:input message="tns:enviarLoteRequest" name="enviarLoteRequest">
+    </wsdl:input>
+      <wsdl:output message="tns:enviarLoteResponse" name="enviarLoteResponse">
+    </wsdl:output>
     </wsdl:operation>
   </wsdl:portType>
   <wsdl:binding name="ConductoresPortSoap11" type="tns:ConductoresPort">
-    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http" />
-    <wsdl:operation name="listarConductores">
-      <soap:operation soapAction="" />
-      <wsdl:input name="listarConductoresRequest">
-        <soap:body use="literal" />
-      </wsdl:input>
-      <wsdl:output name="listarConductoresResponse">
-        <soap:body use="literal" />
-      </wsdl:output>
-    </wsdl:operation>
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
     <wsdl:operation name="contarConductores">
-      <soap:operation soapAction="" />
+      <soap:operation soapAction=""/>
       <wsdl:input name="contarConductoresRequest">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
       </wsdl:input>
       <wsdl:output name="contarConductoresResponse">
-        <soap:body use="literal" />
-      </wsdl:output>
-    </wsdl:operation>
-    <wsdl:operation name="importarConductoresCSV">
-      <soap:operation soapAction="" />
-      <wsdl:input name="importarConductoresCSVRequest">
-        <soap:body use="literal" />
-      </wsdl:input>
-      <wsdl:output name="importarConductoresCSVResponse">
-        <soap:body use="literal" />
-      </wsdl:output>
-    </wsdl:operation>
-    <wsdl:operation name="buscarConductorPorPlaca">
-      <soap:operation soapAction="" />
-      <wsdl:input name="buscarConductorPorPlacaRequest">
-        <soap:body use="literal" />
-      </wsdl:input>
-      <wsdl:output name="buscarConductorPorPlacaResponse">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
       </wsdl:output>
     </wsdl:operation>
     <wsdl:operation name="buscarConductorPorCedula">
-      <soap:operation soapAction="" />
+      <soap:operation soapAction=""/>
       <wsdl:input name="buscarConductorPorCedulaRequest">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
       </wsdl:input>
       <wsdl:output name="buscarConductorPorCedulaResponse">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="consultarCarga">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="consultarCargaRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="consultarCargaResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="listarConductores">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="listarConductoresRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="listarConductoresResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="importarConductoresCSV">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="importarConductoresCSVRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="importarConductoresCSVResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="buscarConductorPorPlaca">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="buscarConductorPorPlacaRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="buscarConductorPorPlacaResponse">
+        <soap:body use="literal"/>
       </wsdl:output>
     </wsdl:operation>
     <wsdl:operation name="registrarConductor">
-      <soap:operation soapAction="" />
+      <soap:operation soapAction=""/>
       <wsdl:input name="registrarConductorRequest">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
       </wsdl:input>
       <wsdl:output name="registrarConductorResponse">
-        <soap:body use="literal" />
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="enviarLote">
+      <soap:operation soapAction=""/>
+      <wsdl:input name="enviarLoteRequest">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="enviarLoteResponse">
+        <soap:body use="literal"/>
       </wsdl:output>
     </wsdl:operation>
   </wsdl:binding>
   <wsdl:service name="ConductoresPortService">
     <wsdl:port binding="tns:ConductoresPortSoap11" name="ConductoresPortSoap11">
-      <soap:address location="http://localhost:8080/ws/conductores" />
+      <soap:address location="http://localhost:8080/ws/conductores"/>
     </wsdl:port>
   </wsdl:service>
 </wsdl:definitions>

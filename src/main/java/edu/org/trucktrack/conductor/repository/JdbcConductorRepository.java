@@ -1,5 +1,6 @@
 package edu.org.trucktrack.conductor.repository;
 import edu.org.trucktrack.conductor.model.Conductor;
+import edu.org.trucktrack.conductor.service.ConductorDuplicadoException;
 
 import org.springframework.stereotype.Repository;
 
@@ -28,22 +29,34 @@ public class JdbcConductorRepository implements ConductorRepository {
         this.dataSource = dataSource;
     }
 
-    // R: consultar todos los conductores GET ALL
+    // El conteo y la página comparten los filtros, sin cargar el directorio en memoria.
     @Override
-    public List<Conductor> findAll() {
-        String sql = SELECT + " ORDER BY id";
-        try (Connection conexion = dataSource.getConnection();
-             PreparedStatement ps = conexion.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
-            List<Conductor> conductores = new ArrayList<>();
-            while (rs.next()) {
-                conductores.add(mapear(rs));
+    public Pagina listar(String placa, String ruta, String estado, int pagina, int limite) {
+        String filtros = """
+                 WHERE (?='' OR upper(placa)=upper(?))
+                   AND strpos(lower(ruta),lower(?))>0
+                   AND (?='' OR lower(estado)=lower(?))
+                """;
+        try (var c = dataSource.getConnection();
+             var cuenta = c.prepareStatement("SELECT count(*) FROM conductores " + filtros);
+             var lista = c.prepareStatement(SELECT + " " + filtros + " ORDER BY id LIMIT ? OFFSET ?")) {
+            for (var ps : List.of(cuenta, lista)) {
+                ps.setString(1, placa);
+                ps.setString(2, placa);
+                ps.setString(3, ruta);
+                ps.setString(4, estado);
+                ps.setString(5, estado);
             }
-            return conductores;
-
+            lista.setInt(6, limite);
+            lista.setLong(7, (long) pagina * limite);
+            List<Conductor> filas = new ArrayList<>();
+            try (var total = cuenta.executeQuery(); var rs = lista.executeQuery()) {
+                total.next();
+                while (rs.next()) filas.add(mapear(rs));
+                return new Pagina(filas, total.getLong(1));
+            }
         } catch (SQLException e) {
-            throw new AccesoDatosException(
-                    "No se pudo listar los conductores", e);
+            throw new AccesoDatosException("No se pudo consultar el directorio", e);
         }
     }
 
@@ -126,6 +139,7 @@ public class JdbcConductorRepository implements ConductorRepository {
                 );
             }
         } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) throw new ConductorDuplicadoException("Placa ya registrada");
             throw new AccesoDatosException(
                     "No se pudo guardar el conductor", e);
         }
@@ -146,6 +160,7 @@ public class JdbcConductorRepository implements ConductorRepository {
             ps.setLong(5, conductor.id());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) throw new ConductorDuplicadoException("Placa ya registrada");
             throw new AccesoDatosException(
                     "No se pudo actualizar el conductor "
                             + conductor.id(), e);

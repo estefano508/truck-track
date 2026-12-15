@@ -9,22 +9,37 @@ Durante el desarrollo de Truck Track se utilizaron herramientas de inteligencia 
 | Inteligencia artificial | Versión | Uso |
 |---|---|---|
 | ChatGPT | GPT-6 / GPT-6.2 | Consultas técnicas, generación de código SQL, resolución de errores y planificación. |
-| GitHub Copilot | Copilot Fusion Standart | Generación, modificación e integración de código en el proyecto. |
+| GitHub Copilot | Versión sin verificar | Generación, modificación e integración de código en el proyecto. |
 
-## Resumen de los prompts utilizados
+## Prompts técnicos reformulados
 
-Durante el desarrollo de Truck Track se utilizaron prompts orientados a las siguientes tareas:
+Estas versiones sintetizan las solicitudes de desarrollo y sus criterios de aceptación. La redacción se adaptó para documentar el trabajo y puede diferir de los mensajes originales.
 
-- **Backend:** generación de controladores, servicios, repositorios y operaciones CRUD aplicando principios SOLID.
-- **Frontend:** desarrollo de interfaces en React e integración con Google Maps.
-- **Base de datos:** creación de tablas en PostgreSQL y generación de 10.000 registros ficticios mediante `generate_series()`.
-- **Servicios SOAP y REST:** implementación de servicios web y simulación de comunicación con una empresa de transporte externa.
-- **Análisis geográfico:** importación de archivos GeoJSON mediante PostGIS y análisis de zonas de riesgo vial.
-- **Seguridad:** validación de datos, control de acceso y protección de claves API.
-- **Alertas:** implementación de un sistema simulado de emergencias para el ECU 911.
-- **Corrección de errores:** análisis, depuración y optimización del código generado.
+### 1. Evaluación de requisitos
 
-Los prompts se ajustaron progresivamente según los requisitos del proyecto y los errores encontrados durante el desarrollo.
+> Compara la presentación de Lenguaje de Programación 2 con el repositorio de Truck Track. Identifica los requisitos completos, parciales y pendientes. Para cada hallazgo, cita los archivos relevantes y propone una prueba que permita verificar su cumplimiento.
+
+### 2. Arquitectura e integración SOAP
+
+> Reorganiza el módulo de integración por responsabilidades. Separa configuración, transporte SOAP, controladores REST, modelos, DTO, servicios y repositorios. Aplica los principios SOLID, conserva el contrato WSDL y añade comentarios que expliquen las decisiones de diseño. Verifica el envío de lotes y la consulta de cargas con datos sintéticos.
+
+### 3. Persistencia y calidad de datos
+
+> Genera 10.000 registros ficticios en PostgreSQL con generate_series(). Garantiza la unicidad de las placas y comprueba los duplicados mediante consultas de control. Para las pruebas de importación prepara un archivo independiente con errores intencionales y documenta los resultados esperados.
+
+### 4. Seguridad y validación
+
+> Revisa el registro, el inicio de sesión y la autorización de los roles ADMIN y CONDUCTOR. Comprueba el almacenamiento de contraseñas con BCrypt, la expiración del JWT y el acceso a viajes de otros usuarios. Mantén las credenciales fuera del repositorio y verifica las validaciones tanto en React como en Spring Boot.
+
+### 5. Operaciones y análisis geográfico
+
+> Integra la planificación de rutas en React con Google Maps. Importa los siniestros históricos desde GeoJSON a PostGIS sin duplicar eventos. Comprueba las consultas por proximidad y señala claramente que las alertas ECU 911 son simulaciones locales.
+
+### 6. Rendimiento y evidencia
+
+> Compara el envío individual de 10.000 filas con lotes de 100 y 1.000. Usa el tamaño más rápido para procesar 50.000 filas mixtas y tres cargas simultáneas. Registra tiempos, rendimiento, incidencias y uso de conexiones. Compara la búsqueda por cédula con y sin índice mediante EXPLAIN ANALYZE y resume las limitaciones de la medición.
+
+Los resultados se pueden contrastar con el [informe de saturación](docs/informe-saturacion.pdf), las [mediciones](docs/saturacion/README.md) y las [pruebas del backend](src/test/java/edu/org/trucktrack).
 
 ## Malas prácticas identificadas
 
@@ -41,7 +56,7 @@ Los prompts se ajustaron progresivamente según los requisitos del proyecto y lo
 - Configuración de variables de entorno y restricciones para las claves de Google Maps.
 - Aplicación de arquitectura en capas y principios SOLID.
 - Pruebas de endpoints REST mediante Insomnia.
-- Separación de bases de datos para la simulación de servicios SOAP.
+- Uso de un esquema temporal de PostgreSQL para aislar las pruebas de saturación SOAP.
 - Uso de datos sintéticos para proteger la información personal.
 
 ## Conclusión

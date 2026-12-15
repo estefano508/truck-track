@@ -160,9 +160,6 @@ function Operaciones() {
             setRutaCalculada(null);
             mostrarAviso("Recorrido y envío registrados. Seguimiento activado.");
             return true;
-        } catch (error) {
-            mostrarAviso(`No se pudo iniciar el viaje: ${error.message}`, "error");
-            return false;
         } finally {
             setProcesando(false);
         }
@@ -175,9 +172,6 @@ function Operaciones() {
             await actualizarDatos();
             mostrarAviso("Carga de gasolina y factura guardadas.");
             return true;
-        } catch (error) {
-            mostrarAviso(`No se pudo guardar la carga: ${error.message}`, "error");
-            return false;
         } finally {
             setProcesando(false);
         }
@@ -192,9 +186,6 @@ function Operaciones() {
             setSolicitudRuta(null);
             mostrarAviso("Viaje finalizado. El reporte comparativo está disponible.");
             return true;
-        } catch (error) {
-            mostrarAviso(`No se pudo finalizar el viaje: ${error.message}`, "error");
-            return false;
         } finally {
             setProcesando(false);
         }
@@ -315,7 +306,16 @@ function Operaciones() {
                     {(tab === "viajes" || tab === "reportes") && (
                         <section className="panel-blanco panel-listado-viajes">
                             <div className="panel-titulo"><div><h2>{tab === "reportes" ? "Comparativo de kilometraje" : "Historial de recorridos"}</h2><p>{tab === "reportes" ? "Distancia calculada frente al kilometraje registrado al finalizar." : "Detalle de los recorridos y envíos registrados."}</p></div></div>
-                            {tab === "reportes" ? <TablaReportes viajes={viajesTerminados} /> : <ListaViajes viajes={viajes} expandido />}
+                            {tab === "reportes" ? <TablaReportes viajes={viajesTerminados} /> : <ListaViajes viajes={viajes} expandido esAdmin={esAdmin}
+                                actualizar={async (eliminado) => {
+                                    if (eliminado) {
+                                        solicitudRutaActualRef.current = null;
+                                        setSolicitudRuta(null);
+                                        setRutaCalculada(null);
+                                        setLlegadaEstimada(null);
+                                    }
+                                    await actualizarDatos();
+                                }} />}
                         </section>
                     )}
 

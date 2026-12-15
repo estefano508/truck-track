@@ -1,0 +1,6 @@
+/* Hace visibles los errores aun cuando el formulario tiene estilos propios. */
+form .error-validacion, form label .error-validacion, .campo-operacion > small.error-validacion {
+    display: block; margin: 4px 0 6px; color: #aa2b25; font-size: 12px; line-height: 1.4; font-weight: 500;
+}
+form input[aria-invalid="true"], form select[aria-invalid="true"] { outline: 1px solid #bf4134; }
+form button:disabled { opacity: .55; cursor: not-allowed; }

@@ -1,21 +1,20 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.service;
 
-import static edu.org.trucktrack.integracion.XmlConductores.*;
+import jakarta.annotation.PreDestroy;
+
 import java.time.Instant;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import jakarta.annotation.PreDestroy;
+
 import org.springframework.stereotype.Service;
-import org.w3c.dom.Element;
 
 @Service
-class EnsayosImportacion {
-    record Ensayo(UUID id, String archivo, Instant iniciado, String modo, boolean sinGuardar, String estado,
+public class EnsayosImportacion {
+    public record Ensayo(UUID id, String archivo, Instant iniciado, String modo, boolean sinGuardar, String estado,
                   long csvBytes, long solicitudBytes, long respuestaBytes, long soapHttpMs,
                   Long sobrecargaEstimadaMs, long totalMs, Map<String, Long> resultado, String error, boolean timeout,
                   ImportacionCsvService.Progreso progreso) {
@@ -28,17 +27,17 @@ class EnsayosImportacion {
     private final Map<UUID, Ensayo> historial = new LinkedHashMap<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ImportacionCsvService servicio;
-    private final ConductoresSoapClient cliente;
+    private final ClienteEnsayos cliente;
     private UUID activo;
     private long inicioActivo;
 
-    EnsayosImportacion(ImportacionCsvService servicio, ConductoresSoapClient cliente) {
+    public EnsayosImportacion(ImportacionCsvService servicio, ClienteEnsayos cliente) {
         this.servicio = servicio;
         this.cliente = cliente;
     }
 
     // Conserva las últimas ejecuciones, incluidas las canceladas o fallidas, sin retener los CSV.
-    synchronized Ensayo iniciar(String archivo, byte[] bytes, ImportacionCsvService.Opciones opciones) {
+    public synchronized Ensayo iniciar(String archivo, byte[] bytes, ImportacionCsvService.Opciones opciones) {
         if (activo != null) throw new IllegalArgumentException("Ya hay una importación en curso");
         if (bytes.length == 0 || bytes.length > ImportacionCsvService.MAX_BYTES) {
             throw new IllegalArgumentException("El CSV debe tener entre 1 byte y 24 MiB");
@@ -57,14 +56,14 @@ class EnsayosImportacion {
         return ensayo;
     }
 
-    synchronized List<Ensayo> listar() {
+    public synchronized List<Ensayo> listar() {
         return historial.values().stream().map(ensayo -> {
             if (!ensayo.id().equals(activo)) return ensayo;
-            return ensayo.conSeguimiento(ConductoresSoapClient.elapsed(inicioActivo), servicio.progreso(ensayo.id()));
+            return ensayo.conSeguimiento(tiempoMs(inicioActivo), servicio.progreso(ensayo.id()));
         }).toList().reversed();
     }
 
-    synchronized void cancelar(UUID id) {
+    public synchronized void cancelar(UUID id) {
         if (!id.equals(activo)) throw new IllegalArgumentException("La ejecución ya terminó o no existe");
         servicio.cancelar(id);
     }
@@ -72,20 +71,8 @@ class EnsayosImportacion {
     private void ejecutar(Ensayo ensayo, byte[] bytes, ImportacionCsvService.Opciones opciones, long inicio) {
         Ensayo finalizado;
         try {
-            Element solicitud = raiz(NS, "importarConductoresCSVRequest");
-            agregar(solicitud, "csv", Base64.getEncoder().encodeToString(bytes));
-            agregar(solicitud, "prueba", opciones.prueba());
-            agregar(solicitud, "sinGuardar", opciones.sinGuardar());
-            agregar(solicitud, "lotes", opciones.lotes());
-            agregar(solicitud, "ejecucion", ensayo.id());
-            var envio = cliente.enviar("importarConductoresCSV", solicitud);
-            Map<String, Long> resultado = new LinkedHashMap<>();
-            if (envio.respuesta() != null) {
-                for (String campo : List.of("recibidos", "registrados", "duplicados", "rechazados", "lecturaMs",
-                        "insercionMs", "totalServidorMs", "heapMaxBytes", "cpuHiloMs")) {
-                    resultado.put(campo, Long.valueOf(texto(envio.respuesta(), campo)));
-                }
-            }
+            var envio = cliente.importar(ensayo.id(), bytes, opciones);
+            var resultado = envio.metricas();
             boolean timeout = envio.timeout() || ImportacionCsvService.TIEMPO_AGOTADO.equals(envio.error());
             String estado = envio.error() == null ? "Completada"
                     : "Importación cancelada".equals(envio.error()) ? "Cancelada" : timeout ? "Timeout" : "Error";
@@ -93,10 +80,10 @@ class EnsayosImportacion {
                     ? Math.max(0, envio.httpMs() - resultado.get("totalServidorMs")) : null;
             finalizado = new Ensayo(ensayo.id(), ensayo.archivo(), ensayo.iniciado(), ensayo.modo(), ensayo.sinGuardar(), estado,
                     bytes.length, envio.solicitudBytes(), envio.respuestaBytes(), envio.httpMs(), sobrecarga,
-                    ConductoresSoapClient.elapsed(inicio), resultado, envio.error(), timeout, null);
+                    tiempoMs(inicio), resultado, envio.error(), timeout, null);
         } catch (RuntimeException ex) {
             finalizado = new Ensayo(ensayo.id(), ensayo.archivo(), ensayo.iniciado(), ensayo.modo(), ensayo.sinGuardar(), "Error",
-                    bytes.length, 0, 0, 0, null, ConductoresSoapClient.elapsed(inicio), Map.of(),
+                    bytes.length, 0, 0, 0, null, tiempoMs(inicio), Map.of(),
                     "No se pudo preparar el ensayo", false, null);
         }
         synchronized (this) {
@@ -108,6 +95,10 @@ class EnsayosImportacion {
         }
     }
 
+    private long tiempoMs(long inicio) {
+        return java.time.Duration.ofNanos(System.nanoTime() - inicio).toMillis();
+    }
+
     @PreDestroy
-    void cerrar() { executor.shutdownNow(); }
+    public void cerrar() { executor.shutdownNow(); }
 }

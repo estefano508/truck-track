@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Usar el identificador recibido al enviar el primer lote. -->
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+  <s:Body>
+    <consultarCargaRequest xmlns="https://trucktrack.edu.org/conductores">
+      <credencial>{{token_soap}}</credencial>
+      <cargaId>{{carga_id}}</cargaId>
+    </consultarCargaRequest>
+  </s:Body>
+</s:Envelope>

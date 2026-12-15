@@ -17,11 +17,11 @@ import java.util.Optional;
 public class JdbcUsuarioRepository implements UsuarioRepository {
 
     private static final String FIND_BY_USERNAME =
-            "SELECT username, password, nombre_completo, rol, correo, cedula "
+            "SELECT username, password_hash, nombre_completo, rol, correo, cedula "
                     + "FROM usuarios WHERE username = ?";
     private static final String INSERT =
             "INSERT INTO usuarios "
-                    + "(username, password, nombre_completo, rol, correo, cedula) "
+                    + "(username, password_hash, nombre_completo, rol, correo, cedula) "
                     + "VALUES (?, ?, ?, ?, ?, ?)";
 
     private final DataSource dataSource;
@@ -42,7 +42,7 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
                 }
                 return Optional.of(new Usuario(
                         rs.getString("username"),
-                        rs.getString("password"),
+                        rs.getString("password_hash"),
                         rs.getString("nombre_completo"),
                         rs.getString("rol"),
                         rs.getString("correo"),
@@ -69,6 +69,25 @@ public class JdbcUsuarioRepository implements UsuarioRepository {
             return usuario;
         } catch (SQLException e) {
             if ("23505".equals(e.getSQLState())) {
+                // Identificamos la clave que chocó sin exponer el mensaje SQL al navegador.
+                try (var c = dataSource.getConnection();
+                     var consulta = c.prepareStatement("""
+                             SELECT username=?, correo=?, cedula=? FROM usuarios
+                             WHERE username=? OR correo=? OR cedula=? LIMIT 1
+                             """)) {
+                    for (int inicio : new int[]{1,4}) {
+                        consulta.setString(inicio, usuario.getUsername());
+                        consulta.setString(inicio+1, usuario.getCorreo());
+                        consulta.setString(inicio+2, usuario.getCedula());
+                    }
+                    try (var rs = consulta.executeQuery()) {
+                        if (rs.next()) {
+                            if (rs.getBoolean(1)) throw new UsuarioDuplicadoException("username", "Usuario ya registrado", e);
+                            if (rs.getBoolean(2)) throw new UsuarioDuplicadoException("correo", "Correo ya registrado", e);
+                            if (rs.getBoolean(3)) throw new UsuarioDuplicadoException("cedula", "Cédula ya registrada", e);
+                        }
+                    }
+                } catch (SQLException consultaFallida) { e.addSuppressed(consultaFallida); }
                 throw new UsuarioDuplicadoException(
                         "El nombre de usuario, correo o cédula ya está registrado", e);
             }

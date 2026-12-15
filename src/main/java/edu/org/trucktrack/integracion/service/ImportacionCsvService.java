@@ -1,4 +1,7 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.service;
+
+import edu.org.trucktrack.integracion.model.ConductorExterno;
+import edu.org.trucktrack.integracion.repository.ConductorExternoRepository;
 
 import java.io.IOException;
 import java.io.StringReader;
@@ -17,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicBoolean;
+
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
 import org.apache.commons.csv.DuplicateHeaderMode;
@@ -25,24 +29,24 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-class ImportacionCsvService {
-    static final int MAX_BYTES = 24 * 1024 * 1024;
-    static final int MAX_FILAS = 500_000;
-    static final int SEGUNDOS = 180;
-    static final String TIEMPO_AGOTADO = "Tiempo límite de procesamiento agotado";
+public class ImportacionCsvService {
+    public static final int MAX_BYTES = 24 * 1024 * 1024;
+    public static final int MAX_FILAS = 500_000;
+    public static final int SEGUNDOS = 180;
+    public static final String TIEMPO_AGOTADO = "Tiempo límite de procesamiento agotado";
     private static final int TAMANO_LOTE = 500;
     private static final Set<String> COMPLETO = Set.of("id", "placa", "nombre", "apellido", "cedula", "correo");
     private static final Set<String> ABREVIADO = Set.of("cedula", "nombre_completo", "correo");
     private static final CSVFormat FORMATO = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true)
             .setDuplicateHeaderMode(DuplicateHeaderMode.DISALLOW).setTrim(true).get();
 
-    record Opciones(boolean prueba, boolean sinGuardar, boolean lotes) {}
-    record Progreso(int porcentaje, int recibidos, int registrados, int duplicados, int rechazados,
+    public record Opciones(boolean prueba, boolean sinGuardar, boolean lotes) {}
+    public record Progreso(int porcentaje, int recibidos, int registrados, int duplicados, int rechazados,
                     Double ramPorcentaje, Map<String, Integer> motivos) {}
-    record Resultado(int recibidos, int registrados, int duplicados, int rechazados,
+    public record Resultado(int recibidos, int registrados, int duplicados, int rechazados,
                      long csvBytes, long lecturaMs, long insercionMs, long totalServidorMs,
                      long heapMaxBytes, long cpuHiloMs, boolean sinGuardar) {}
-    static final class Cancelada extends IllegalArgumentException {
+    public static final class Cancelada extends IllegalArgumentException {
         Cancelada() { super("Importación cancelada"); }
     }
 
@@ -57,7 +61,7 @@ class ImportacionCsvService {
         volatile Progreso progreso;
     }
 
-    ImportacionCsvService(ConductorExternoService conductores, ConductorExternoRepository repository,
+    public ImportacionCsvService(ConductorExternoService conductores, ConductorExternoRepository repository,
                          PlatformTransactionManager manager) {
         this.conductores = conductores;
         this.repository = repository;
@@ -66,19 +70,19 @@ class ImportacionCsvService {
     }
 
     // Comparte la señal de cancelación entre el cliente REST y el servidor SOAP local.
-    void reservar(UUID id) { reservas.put(id, new Reserva()); }
-    void liberar(UUID id) { reservas.remove(id); }
-    void cancelar(UUID id) {
+    public void reservar(UUID id) { reservas.put(id, new Reserva()); }
+    public void liberar(UUID id) { reservas.remove(id); }
+    public void cancelar(UUID id) {
         Reserva reserva = reservas.get(id);
         if (reserva != null) reserva.cancelada.set(true);
     }
 
-    Progreso progreso(UUID id) {
+    public Progreso progreso(UUID id) {
         Reserva reserva = reservas.get(id);
         return reserva == null ? null : reserva.progreso;
     }
 
-    Resultado importar(byte[] bytes, UUID id, Opciones opciones) {
+    public Resultado importar(byte[] bytes, UUID id, Opciones opciones) {
         if (bytes.length == 0 || bytes.length > MAX_BYTES) throw new IllegalArgumentException("Tamaño CSV fuera del límite");
         Reserva reserva = id == null ? new Reserva() : reservas.get(id);
         if (reserva == null) throw new IllegalArgumentException("La ejecución del intermediario ya terminó");
@@ -175,7 +179,7 @@ class ImportacionCsvService {
     }
 
     // El último término se usa como apellido y los anteriores como nombres.
-    static ConductorExterno convertir(CSVRecord fila, boolean abreviado) {
+    public static ConductorExterno convertir(CSVRecord fila, boolean abreviado) {
         if (!fila.isConsistent()) throw new IllegalArgumentException("Número de columnas inválido");
         if (!abreviado) {
             return new ConductorExterno(fila.get("id"), fila.get("placa"), fila.get("nombre"),

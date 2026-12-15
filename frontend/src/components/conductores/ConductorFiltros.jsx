@@ -1,33 +1,17 @@
-
-import { useState } from "react";
+import { useFormulario } from "../../validacion/useFormulario";
+import { filtrosFlota } from "../../validacion/esquemas";
 import Icono from "../Icono";
 
 function ConductorFiltros({ onBuscar, onLimpiar }) {
 
-    const [placa, setPlaca] = useState("");
-    const [ruta, setRuta] = useState("");
-    const [estado, setEstado] = useState("");
-
-    function manejarBusqueda(evento) {
-        evento.preventDefault();
-
-        onBuscar({
-            placa: placa.trim(),
-            ruta: ruta.trim(),
-            estado
-        });
-    }
-
+    const form = useFormulario(filtrosFlota, { placa: "", ruta: "", estado: "" });
     function limpiarFiltros() {
-        setPlaca("");
-        setRuta("");
-        setEstado("");
-
+        form.reset();
         onLimpiar();
     }
 
     return (
-        <form className="filtros tarjeta-filtros" onSubmit={manejarBusqueda}>
+        <form className="filtros tarjeta-filtros" noValidate onSubmit={form.enviar(onBuscar)}>
             <div className="filtros-titulo">
                 <span className="filtros-icono"><Icono nombre="search" /></span>
                 <div>
@@ -45,10 +29,10 @@ function ConductorFiltros({ onBuscar, onLimpiar }) {
                         id="filtroPlaca"
                         type="text"
                         placeholder="Ej. PBA-1234"
-                        value={placa}
-                        onChange={(e) => setPlaca(e.target.value)}
+                        {...form.campo("placa")}
                     />
                 </div>
+                {form.aviso("placa")}
             </div>
 
             <div className="campo-filtro">
@@ -60,10 +44,10 @@ function ConductorFiltros({ onBuscar, onLimpiar }) {
                         id="filtroRuta"
                         type="text"
                         placeholder="Buscar ruta"
-                        value={ruta}
-                        onChange={(e) => setRuta(e.target.value)}
+                        {...form.campo("ruta")}
                     />
                 </div>
+                {form.aviso("ruta")}
             </div>
 
             <div className="campo-filtro">
@@ -73,18 +57,18 @@ function ConductorFiltros({ onBuscar, onLimpiar }) {
                     <Icono nombre="check" size={18} />
                     <select
                         id="filtroEstado"
-                        value={estado}
-                        onChange={(e) => setEstado(e.target.value)}
+                        {...form.campo("estado")}
                     >
                         <option value="">Todos</option>
                         <option value="Activo">Activo</option>
                         <option value="Inactivo">Inactivo</option>
                     </select>
                 </div>
+                {form.aviso("estado")}
             </div>
 
             <div className="filtros-acciones">
-                <button className="boton-principal" type="submit">
+                <button className="boton-principal" type="submit" disabled={form.bloqueado}>
                     <Icono nombre="search" size={17} />
                     Buscar
                 </button>

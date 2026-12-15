@@ -1,35 +1,42 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.config;
 
-import java.util.Set;
-import java.util.concurrent.Semaphore;
+import edu.org.trucktrack.integracion.service.ImportacionCsvService;
+import edu.org.trucktrack.integracion.soap.endpoint.CargasSoapEndpoint;
+import edu.org.trucktrack.integracion.soap.endpoint.ConductoresSoapEndpoint;
+import edu.org.trucktrack.integracion.soap.xml.XmlConductores;
+
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import java.util.Set;
+import java.util.concurrent.Semaphore;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.TransactionTimedOutException;
-import org.springframework.ws.soap.server.endpoint.SoapFaultDefinition;
 import org.springframework.ws.soap.server.endpoint.AbstractSoapFaultDefinitionExceptionResolver;
+import org.springframework.ws.soap.server.endpoint.SoapFaultDefinition;
 import org.springframework.ws.wsdl.wsdl11.DefaultWsdl11Definition;
 import org.springframework.xml.xsd.SimpleXsdSchema;
 
 @Configuration
-class ConductoresSoapConfig {
-    static final String RUTA = "/ws/conductores";
-    static final long MAX_SOAP_BYTES = ImportacionCsvService.MAX_BYTES / 3L * 4 + 8192;
+public class ConductoresSoapConfig {
+    public static final String RUTA = "/ws/conductores";
+    public static final long MAX_SOAP_BYTES = ImportacionCsvService.MAX_BYTES / 3L * 4 + 8192;
 
     // Publica ambos contratos en el despachador SOAP existente.
     @Bean
-    SimpleXsdSchema conductoresSchema() {
+    public SimpleXsdSchema conductoresSchema() {
         return new SimpleXsdSchema(new ClassPathResource("conductores.xsd"));
     }
 
     @Bean("conductores")
-    DefaultWsdl11Definition conductoresWsdl(SimpleXsdSchema conductoresSchema) {
+    public DefaultWsdl11Definition conductoresWsdl(SimpleXsdSchema conductoresSchema) {
         var wsdl = new DefaultWsdl11Definition();
         wsdl.setPortTypeName("ConductoresPort");
         wsdl.setTargetNamespace(XmlConductores.NS);
@@ -40,12 +47,17 @@ class ConductoresSoapConfig {
 
     // Limita el mensaje antes de que SAAJ cargue el XML en memoria.
     @Bean
-    FilterRegistrationBean<jakarta.servlet.Filter> limiteSoapConductores(
+    public FilterRegistrationBean<jakarta.servlet.Filter> limiteSoapConductores(
             @Value("${trucktrack.soap.token:}") String token) {
         var mensajesGrandes = new Semaphore(1);
         var filtro = new FilterRegistrationBean<jakarta.servlet.Filter>((request, response, chain) -> {
             var http = (jakarta.servlet.http.HttpServletRequest) request;
             long longitud = http.getContentLengthLong();
+            // Algunos clientes SOAP solicitan el contrato con el sufijo ?wsdl.
+            if ("GET".equals(http.getMethod()) && http.getParameter("wsdl") != null) {
+                http.getRequestDispatcher(RUTA + ".wsdl").forward(request, response);
+                return;
+            }
             if (!"POST".equals(http.getMethod())) {
                 chain.doFilter(request, response);
                 return;
@@ -64,7 +76,7 @@ class ConductoresSoapConfig {
                     http.getContentType().split(";", 2)[0].strip())) {
                 escribirFault(salida, 415, "Se requiere SOAP 1.1 con Content-Type text/xml");
             } else {
-                boolean grande = longitud > 256 * 1024;
+                boolean grande = longitud > 4 * 1024 * 1024;
                 if (grande && !mensajesGrandes.tryAcquire()) {
                     escribirFault(salida, 429, "Ya se está recibiendo un mensaje SOAP de gran tamaño");
                     return;
@@ -94,7 +106,7 @@ class ConductoresSoapConfig {
 
     // Emite fallos de cliente para entradas inválidas y oculta detalles internos al consumidor.
     @Bean
-    AbstractSoapFaultDefinitionExceptionResolver conductoresFaults(ConductoresSoapEndpoint endpoint) {
+    public AbstractSoapFaultDefinitionExceptionResolver conductoresFaults(ConductoresSoapEndpoint endpoint, CargasSoapEndpoint cargas) {
         var resolver = new AbstractSoapFaultDefinitionExceptionResolver() {
             @Override
             protected SoapFaultDefinition getFaultDefinition(Object target, Exception error) {
@@ -111,7 +123,7 @@ class ConductoresSoapConfig {
                 return fault;
             }
         };
-        resolver.setMappedEndpoints(Set.of(endpoint));
+        resolver.setMappedEndpoints(Set.of(endpoint, cargas));
         resolver.setOrder(0);
         return resolver;
     }

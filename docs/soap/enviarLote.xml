@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Configura la credencial en el cliente, sin guardar el secreto en este archivo. -->
+<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/">
+  <s:Body>
+    <enviarLoteRequest xmlns="https://trucktrack.edu.org/conductores">
+      <credencial>{{token_soap}}</credencial>
+      <cargaId>0</cargaId>
+      <archivo>ejemplo.csv</archivo>
+      <total>2</total>
+      <primeraLinea>2</primeraLinea>
+      <conductor>
+        <id>demo-ext-001</id><placa>PAA-1200</placa>
+        <nombre>Ana</nombre><apellido>Pérez</apellido>
+        <cedula>1710034065</cedula><correo>ana@example.test</correo>
+      </conductor>
+      <conductor>
+        <id>demo-ext-002</id><placa>PAA-1201</placa>
+        <nombre>José</nombre><apellido>Vera</apellido>
+        <cedula>123</cedula><correo>jose@example.test</correo>
+      </conductor>
+    </enviarLoteRequest>
+  </s:Body>
+</s:Envelope>

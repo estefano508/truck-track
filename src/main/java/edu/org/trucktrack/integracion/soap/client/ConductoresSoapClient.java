@@ -1,7 +1,9 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.soap.client;
 
-import static edu.org.trucktrack.integracion.ConductoresSoapConfig.RUTA;
-import static edu.org.trucktrack.integracion.XmlConductores.*;
+import edu.org.trucktrack.integracion.model.ConductorExterno;
+import edu.org.trucktrack.integracion.service.ClienteEnsayos;
+import edu.org.trucktrack.integracion.service.ImportacionCsvService;
+
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -9,31 +11,38 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Value;
 import org.w3c.dom.Element;
 
+import static edu.org.trucktrack.integracion.config.ConductoresSoapConfig.RUTA;
+import static edu.org.trucktrack.integracion.soap.xml.XmlConductores.*;
+
 @Component
-class ConductoresSoapClient {
-    record Pagina(List<ConductorExterno> conductores, long total) {}
-    record Intercambio(Element respuesta, long httpMs, long solicitudBytes, long respuestaBytes, String error,
+public class ConductoresSoapClient implements ClienteEnsayos {
+    public record Pagina(List<ConductorExterno> conductores, long total) {}
+    public record Intercambio(Element respuesta, long httpMs, long solicitudBytes, long respuestaBytes, String error,
                        boolean timeout) {}
 
     private final ApplicationContext contexto;
     private final String token;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
-    ConductoresSoapClient(ApplicationContext contexto, @Value("${trucktrack.soap.token:}") String token) {
+    public ConductoresSoapClient(ApplicationContext contexto, @Value("${trucktrack.soap.token:}") String token) {
         this.contexto = contexto;
         this.token = token;
     }
 
     // Usa el puerto del servidor local y envía un sobre SOAP 1.1 por HTTP.
-    Intercambio enviar(String operacion, Element payload) {
+    public Intercambio enviar(String operacion, Element payload) {
         Element envelope = raiz(SOAP, "s:Envelope");
         Element body = envelope.getOwnerDocument().createElementNS(SOAP, "s:Body");
         envelope.appendChild(body);
@@ -80,14 +89,35 @@ class ConductoresSoapClient {
         }
     }
 
-    ConductorExterno registrar(ConductorExterno conductor) {
+    // Mantiene el ensayo histórico de archivo completo separado del envío externo por lotes.
+    @Override
+    public Medicion importar(UUID id, byte[] bytes, ImportacionCsvService.Opciones opciones) {
+        Element solicitud = raiz(NS, "importarConductoresCSVRequest");
+        agregar(solicitud, "csv", Base64.getEncoder().encodeToString(bytes));
+        agregar(solicitud, "prueba", opciones.prueba());
+        agregar(solicitud, "sinGuardar", opciones.sinGuardar());
+        agregar(solicitud, "lotes", opciones.lotes());
+        agregar(solicitud, "ejecucion", id);
+        var envio = enviar("importarConductoresCSV", solicitud);
+        Map<String, Long> resultado = new LinkedHashMap<>();
+        if (envio.respuesta() != null) {
+            for (String campo : List.of("recibidos", "registrados", "duplicados", "rechazados", "lecturaMs",
+                    "insercionMs", "totalServidorMs", "heapMaxBytes", "cpuHiloMs")) {
+                resultado.put(campo, Long.valueOf(texto(envio.respuesta(), campo)));
+            }
+        }
+        return new Medicion(resultado, envio.httpMs(), envio.solicitudBytes(), envio.respuestaBytes(),
+                envio.error(), envio.timeout());
+    }
+
+    public ConductorExterno registrar(ConductorExterno conductor) {
         Element solicitud = raiz(NS, "registrarConductorRequest");
         escribir(solicitud, conductor);
         Element salida = exigir(enviar("registrarConductor", solicitud));
         return leer(hijo(salida, NS, "conductor"));
     }
 
-    Pagina listar(Map<String, String> filtros, int pagina, int limite) {
+    public Pagina listar(Map<String, String> filtros, int pagina, int limite) {
         Element solicitud = raiz(NS, "listarConductoresRequest");
         for (String campo : List.of("nombre", "apellido", "cedula", "placa")) {
             agregar(solicitud, campo, filtros.getOrDefault(campo, ""));
@@ -106,5 +136,5 @@ class ConductoresSoapClient {
         return intercambio.respuesta();
     }
 
-    static long elapsed(long inicio) { return Duration.ofNanos(System.nanoTime() - inicio).toMillis(); }
+    public static long elapsed(long inicio) { return Duration.ofNanos(System.nanoTime() - inicio).toMillis(); }
 }

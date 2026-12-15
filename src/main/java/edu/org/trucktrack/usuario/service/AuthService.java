@@ -1,6 +1,7 @@
 
 package edu.org.trucktrack.usuario.service;
 
+import edu.org.trucktrack.validacion.service.CamposInvalidos;
 import edu.org.trucktrack.usuario.model.Usuario;
 import edu.org.trucktrack.usuario.repository.UsuarioRepository;
 import edu.org.trucktrack.usuario.dto.RegistroRequest;
@@ -19,6 +20,9 @@ import java.util.Optional;
  * D: depende de la interfaz UsuarioRepository.
  */
 public class AuthService {
+    // BCrypt genera una sal distinta para cada registro.
+    private final org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder claves =
+            new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(12);
 
     private final UsuarioRepository usuarioRepository;
 
@@ -41,7 +45,7 @@ public class AuthService {
         }
 
         Optional<Usuario> usuario = usuarioRepository.findByUsername(username.trim())
-                .filter(u -> u.getPassword().equals(password));
+                .filter(u -> password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 72 && claves.matches(password, u.getPassword()));
 
         if (usuario.isEmpty()) {
             throw new CredencialesInvalidasException(
@@ -53,13 +57,16 @@ public class AuthService {
 
     public Usuario registrar(RegistroRequest datos) {
         if (!ValidacionesEcuadorService.esCedulaEcuatoriana(datos.cedula())) {
-            throw new IllegalArgumentException(
+            throw new CamposInvalidos("cedula",
                     "La cédula ecuatoriana ingresada no es válida");
         }
 
+        if (datos.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new CamposInvalidos("password", "La clave supera los 72 bytes de BCrypt");
+        }
         return usuarioRepository.save(new Usuario(
                 datos.username().trim(),
-                datos.password(),
+                claves.encode(datos.password()),
                 datos.nombreCompleto().trim(),
                 "CONDUCTOR",
                 datos.correo().trim().toLowerCase(),

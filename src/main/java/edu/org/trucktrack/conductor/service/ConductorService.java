@@ -1,5 +1,6 @@
 package edu.org.trucktrack.conductor.service;
 
+import edu.org.trucktrack.validacion.service.CamposInvalidos;
 import edu.org.trucktrack.conductor.dto.ConductorRequest;
 import edu.org.trucktrack.conductor.model.Conductor;
 import edu.org.trucktrack.conductor.repository.ConductorRepository;
@@ -69,156 +70,46 @@ public class ConductorService {
     }
 
     // Consultar y filtrar conductores.
-    public List<Conductor> listarConductores(
-            String placa, String ruta, String estado) {
-
-        return conductorRepository.findAll()
-                .stream()
-                .filter(c -> placa == null || placa.isBlank()
-                        || c.placa().equalsIgnoreCase(placa.trim()))
-                .filter(c -> ruta == null || ruta.isBlank()
-                        || c.ruta().toLowerCase()
-                        .contains(ruta.trim().toLowerCase()))
-                .filter(c -> estado == null || estado.isBlank()
-                        || c.estado().equalsIgnoreCase(estado.trim()))
-                .toList();
+    public ConductorRepository.Pagina listarConductores(String placa, String ruta, String estado, int pagina, int limite) {
+        if (pagina < 0 || limite < 1 || limite > 100) throw new IllegalArgumentException("Página o límite inválido");
+        return conductorRepository.listar(placa == null ? "" : placa.trim(), ruta == null ? "" : ruta.trim(),
+                estado == null ? "" : estado.trim(), pagina, limite);
     }
 
     // Registrar un nuevo conductor.
     public synchronized Conductor registrarConductor(
             ConductorRequest request) {
 
-        if (request == null) {
-            throw new IllegalArgumentException(
-                    "Los datos del conductor son obligatorios");
+        Conductor datos = validar(request);
+        if (conductorRepository.existsByPlaca(datos.placa())) {
+            throw new ConductorDuplicadoException("La placa ya se encuentra registrada");
         }
-
-        String placa = obligatorio(
-                request.placa(), "La placa es obligatoria")
-                .toUpperCase();
-
-        String conductor = obligatorio(
-                request.conductor(), "El nombre del conductor es obligatorio");
-
-        String ruta = obligatorio(
-                request.ruta(), "La ruta es obligatoria");
-
-        String estado = obligatorio(
-                request.estado(), "El estado es obligatorio");
-
-        if (!ValidacionesEcuadorService.esPlacaEcuatoriana(placa)) {
-            throw new IllegalArgumentException(
-                    "La placa debe ser ecuatoriana y tener un código provincial válido, ejemplo: PBA-1234");
-        }
-
-        // Validar nombre del conductor.
-        if (!conductor.matches("^[\\p{L} ]+$")) {
-            throw new IllegalArgumentException(
-                    "El nombre del conductor solo debe contener letras");
-        }
-
-        // Validar estado permitido.
-        if (!estado.equalsIgnoreCase("Activo")
-                && !estado.equalsIgnoreCase("Inactivo")) {
-
-            throw new IllegalArgumentException(
-                    "El estado debe ser Activo o Inactivo");
-        }
-
-        // Normalizar estado.
-        estado = estado.substring(0, 1).toUpperCase()
-                + estado.substring(1).toLowerCase();
-
-        // Comprobar que la placa no esté registrada.
-        if (conductorRepository.existsByPlaca(placa)) {
-            throw new ConductorDuplicadoException(
-                    "La placa ya se encuentra registrada");
-        }
-
-        // El repositorio genera el identificador.
-        Conductor nuevoConductor = new Conductor(
-                null,
-                placa,
-                conductor,
-                ruta,
-                estado
-        );
-
-        return conductorRepository.save(nuevoConductor);
+        return conductorRepository.save(datos);
     }
 
-    // Validar campos obligatorios.
-    private String obligatorio(String valor, String mensaje) {
-
-        if (valor == null || valor.isBlank()) {
-            throw new IllegalArgumentException(mensaje);
-        }
-
-        return valor.trim();
-    }
-
-
-    // Validar los datos recibidos del conductor
+    // Alta y edición aplican exactamente las mismas reglas y devuelven todos los errores.
     private Conductor validar(ConductorRequest request) {
 
-        if (request == null) {
-            throw new IllegalArgumentException(
-                    "Los datos del conductor son obligatorios"
-            );
-        }
+        if (request == null) throw new IllegalArgumentException("Faltan los datos del conductor");
+        String placa = limpiar(request.placa()).toUpperCase(java.util.Locale.ROOT);
+        String nombre = limpiar(request.conductor());
+        String ruta = limpiar(request.ruta());
+        String estado = limpiar(request.estado());
+        var errores = new java.util.LinkedHashMap<String,String>();
+        if (!ValidacionesEcuadorService.esPlacaEcuatoriana(placa))
+            errores.put("placa", "Ingresa una placa ecuatoriana válida");
+        if (nombre.length() > 120 || !nombre.matches("^[\\p{L} ]+$"))
+            errores.put("conductor", "Ingresa un nombre de hasta 120 caracteres con letras y espacios");
+        if (ruta.isBlank() || ruta.length() > 150)
+            errores.put("ruta", "Ingresa una ruta de hasta 150 caracteres");
+        if (!estado.equalsIgnoreCase("Activo") && !estado.equalsIgnoreCase("Inactivo"))
+            errores.put("estado", "Selecciona Activo o Inactivo");
+        if (!errores.isEmpty()) throw new CamposInvalidos(errores);
+        return new Conductor(null, placa, nombre, ruta, estado.equalsIgnoreCase("Activo") ? "Activo" : "Inactivo");
+    }
 
-        String placa = obligatorio(
-                request.placa(),
-                "La placa es obligatoria"
-        ).toUpperCase();
-
-        String nombre = obligatorio(
-                request.conductor(),
-                "El nombre del conductor es obligatorio"
-        );
-
-        String ruta = obligatorio(
-                request.ruta(),
-                "La ruta es obligatoria"
-        );
-
-        String estado = obligatorio(
-                request.estado(),
-                "El estado es obligatorio"
-        );
-
-        if (!ValidacionesEcuadorService.esPlacaEcuatoriana(placa)) {
-            throw new IllegalArgumentException(
-                    "La placa debe ser ecuatoriana y tener un código provincial válido, ejemplo: PBA-1234"
-            );
-        }
-
-        // Validar nombre
-        if (!nombre.matches("^[\\p{L} ]+$")) {
-            throw new IllegalArgumentException(
-                    "El nombre solo debe contener letras"
-            );
-        }
-
-        // Validar estado
-        if (!estado.equalsIgnoreCase("Activo")
-                && !estado.equalsIgnoreCase("Inactivo")) {
-
-            throw new IllegalArgumentException(
-                    "El estado debe ser Activo o Inactivo"
-            );
-        }
-
-        estado = estado.substring(0, 1).toUpperCase()
-                + estado.substring(1).toLowerCase();
-
-        return new Conductor(
-                null,
-                placa,
-                nombre,
-                ruta,
-                estado
-        );
+    private String limpiar(String valor) {
+        return valor == null ? "" : valor.strip();
     }
 
 

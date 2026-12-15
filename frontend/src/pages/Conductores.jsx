@@ -25,18 +25,20 @@ function Conductores() {
     const [conductores, setConductores] = useState([]);
     const [conductorEditar, setConductorEditar] = useState(null);
     const [mensaje, setMensaje] = useState("");
-    const [cargando, setCargando] = useState(false);
+    const [cargando, setCargando] = useState(true);
     const activos = conductores.filter((item) => item.estado === "Activo").length;
     const inactivos = conductores.length - activos;
 
-    // Consultar conductores.
-    async function cargarConductores(filtros = {}) {
+    // Los filtros se conservan mientras se avanza por las páginas del servidor.
+    const [consulta, setConsulta] = useState({ filtros: {}, pagina: 0, total: 0 });
+    async function cargarConductores(filtros = {}, pagina = 0) {
         try {
             setCargando(true);
 
-            const resultado = await listarConductores(filtros);
+            const resultado = await listarConductores(filtros, pagina);
 
-            setConductores(resultado || []);
+            setConductores(resultado.filas);
+            setConsulta({ filtros, pagina, total: resultado.total });
         } catch (error) {
             setMensaje("Error al consultar: " + error.message);
         } finally {
@@ -46,29 +48,30 @@ function Conductores() {
 
     // Consultar automáticamente al abrir la página.
     useEffect(() => {
-        cargarConductores();
+        let vigente = true;
+        listarConductores().then(({ filas, total }) => {
+            if (!vigente) return;
+            setConductores(filas);
+            setConsulta({ filtros: {}, pagina: 0, total });
+        }).catch(e => { if (vigente) setMensaje(e.message); })
+          .finally(() => { if (vigente) setCargando(false); });
+        return () => { vigente = false; };
     }, []);
 
     // Registrar o actualizar.
     async function guardarConductor(datos) {
-        try {
-            if (conductorEditar) {
-                await actualizarConductor(conductorEditar.id, datos);
-                setMensaje("Conductor actualizado correctamente.");
-                setConductorEditar(null);
-            } else {
-                await registrarConductor(datos);
-                setMensaje("Conductor registrado correctamente.");
-            }
-
-            await cargarConductores();
-
-            return true;
-
-        } catch (error) {
-            setMensaje("No se pudo guardar: " + error.message);
-            return false;
+        if (conductorEditar) {
+            await actualizarConductor(conductorEditar.id, datos);
+            setMensaje("Conductor actualizado correctamente.");
+            setConductorEditar(null);
+        } else {
+            await registrarConductor(datos);
+            setMensaje("Conductor registrado correctamente.");
         }
+
+        await cargarConductores();
+
+        return true;
     }
 
     // Preparar formulario para editar.
@@ -205,7 +208,7 @@ function Conductores() {
                         <span className="actualizado-chip"><i /> Datos en tiempo real</span>
                     </div>
 
-                    <ConductorFormulario
+                    <ConductorFormulario key={conductorEditar?.id ?? "nuevo"}
                         conductorEditar={conductorEditar}
                         onGuardar={guardarConductor}
                         onCancelar={() => setConductorEditar(null)}
@@ -222,7 +225,7 @@ function Conductores() {
                                 <h2>Directorio de conductores</h2>
                                 <p>Consulta y administra los conductores de tu flota.</p>
                             </div>
-                            <span className="contador-resultados">{conductores.length} {conductores.length === 1 ? "registro" : "registros"}</span>
+                            <span className="contador-resultados">{consulta.total} {consulta.total === 1 ? "registro" : "registros"}</span>
                         </div>
 
                         {cargando ? (
@@ -234,6 +237,13 @@ function Conductores() {
                                 onEliminar={borrarConductor}
                             />
                         )}
+                        {consulta.total > 20 && <nav className="lista-encabezado" aria-label="Páginas del directorio">
+                            <button className="boton-outline" disabled={cargando || !consulta.pagina}
+                                onClick={() => cargarConductores(consulta.filtros, consulta.pagina - 1)}>Anterior</button>
+                            <span>Página {consulta.pagina + 1} de {Math.ceil(consulta.total / 20)}</span>
+                            <button className="boton-outline" disabled={cargando || (consulta.pagina + 1) * 20 >= consulta.total}
+                                onClick={() => cargarConductores(consulta.filtros, consulta.pagina + 1)}>Siguiente</button>
+                        </nav>}
                     </section>
                 </div>
                 <footer className="operaciones-footer">

@@ -31,9 +31,10 @@ public class CorsConfig {
         );
 
         configuracion.setAllowedHeaders(
-                List.of("Content-Type", "Accept")
+                List.of("Content-Type", "Accept", "Authorization")
         );
 
+        configuracion.setExposedHeaders(List.of("Location", "X-Total-Count"));
         configuracion.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource origen =

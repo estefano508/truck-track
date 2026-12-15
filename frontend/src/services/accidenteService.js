@@ -1,8 +1,9 @@
+import { apiFetch } from "./apiClient";
 const API_URL = "/api/v1/accidentes";
 
 // Centraliza las llamadas REST al análisis de accidentes.
 async function solicitar(ruta, opciones = {}) {
-    const respuesta = await fetch(`${API_URL}${ruta}`, {
+    const respuesta = await apiFetch(`${API_URL}${ruta}`, {
         credentials: "include",
         ...opciones,
         headers: {

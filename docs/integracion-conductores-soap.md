@@ -6,27 +6,54 @@ Truck-Track usa Spring Boot 4.1.2 con Java 25, Spring MVC, Servlets, Spring JDBC
 
 | Área | Entrada y flujo | Persistencia |
 | --- | --- | --- |
-| Autenticación | `/api/v1/auth` ofrece `login`, `register`, `me` y `logout`. El controlador usa el servicio de autenticación y la sesión HTTP. | `usuarios` tiene clave por nombre de usuario e índices únicos para cédula y correo. |
+| Autenticación | `/api/v1/auth` ofrece `login`, `register`, `me` y `logout`. El controlador usa el servicio de autenticación y el filtro JWT. | `usuarios` tiene una clave interna, un nombre de usuario único e índices únicos para cédula y correo. |
 | Conductores operativos | `/api/conductores` lista y registra. La ruta con ID consulta, actualiza y elimina mediante el servlet, el servicio, los DTO y el repositorio JDBC. | `conductores` tiene placa única, nombre descriptivo, ruta y estado. |
 | Viajes | `/api/v1/viajes` lista y crea. Las subrutas `notificaciones`, `{id}/finalizar`, `{id}/combustible` y `{id}/alerta` gestionan el seguimiento. | `viajes` referencia al usuario conductor. `cargas_combustible` y `alertas_ruta` referencian al viaje. |
 | Accidentes | REST en `/api/v1/accidentes`, con consultas por zona, proximidad, estadísticas, ruta y alerta simulada. SOAP en `/ws/accidentes.wsdl`. Un inicializador carga el GeoJSON incluido. | `accidentes_viales` guarda puntos SRID 4326 con índices GiST y propiedades JSONB. `alertas_ecu911_simuladas` guarda las alertas de prueba. |
-| Conductores externos | React llama a `/api/v1/integracion-conductores`. El cliente HTTP del backend intercambia XML SOAP 1.1 con Spring-WS. El endpoint delega al servicio de validación e importación y al repositorio JDBC. | `conductores_externos` tiene restricciones únicas sobre ID, placa y cédula. Una secuencia asigna placas de prueba. |
+| Conductores externos | React llama a `/api/v1/integracion-conductores`. El simulador envía lotes SOAP 1.1 directamente a Spring-WS. El cliente Java sigue disponible para ensayos de archivo completo. El endpoint delega al servicio de validación e importación y al repositorio JDBC. | `conductores_externos` tiene restricciones únicas sobre ID, placa y cédula. Una secuencia asigna placas de prueba. |
 
 La tabla operativa exige ruta y estado y los viajes referencian usuarios del sistema. El directorio externo usa una tabla propia y el alta registra únicamente los datos del conductor. Al arrancar, Spring ejecuta el DDL aditivo en `conductores-integracion.sql`. La implementación reutiliza los validadores de cédula y placa, Jakarta Validation para el correo y el despachador SOAP. Apache Commons CSV 1.14.1 se usa en la importación y exportación.
 
-La revisión también encontró credenciales de desarrollo y cuentas de ejemplo en la configuración previa, así como un flujo de autenticación heredado que requiere endurecimiento antes de un despliegue público. La integración web comprueba la sesión con rol `ADMIN`.
+## Ejecutar los dos sistemas
+
+1. Preparar PostgreSQL siguiendo [la guía de operaciones](operaciones.md). Configurar las [variables de autenticación](seguridad.md) y definir `TRUCKTRACK_SOAP_TOKEN` en el entorno de Spring Boot. Usar una clave aleatoria ASCII sin espacios distinta de la clave JWT. Evitar variables VITE para este secreto.
+2. En la raíz, ejecutar `mvn spring-boot:run`. La configuración local de conexión se toma de `src/main/resources/application.properties`. Hay una plantilla .example en esa carpeta.
+3. Instalar las dependencias compartidas una vez con `npm.cmd --prefix frontend ci`. En terminales separadas ejecutar `npm.cmd --prefix frontend run dev` y `npm.cmd --prefix frontend run simulador`.
+4. En [Andes Transporte](http://localhost:5174) ingresar la credencial, elegir el CSV completo y definir entre 1 y 1.000 filas por lote. La página tiene su propio punto de entrada, compilación y proxy SOAP. No requiere iniciar sesión en Truck Track.
+5. Abrir [Truck Track](http://localhost:5173) como ADMIN y entrar en **Conductores → Integración SOAP → Historial de cargas externas**. Pulsar **Actualizar** y **Ver errores** para revisar las líneas. Hay 20 cargas por página y 50 incidencias por página.
+
+El simulador escribe datos reales en la base configurada. Para comparar rendimientos utilizar una base de pruebas con el directorio vacío. El CSV debe tener una fila por línea física y los seis encabezados del generador. Se aceptan comas y comillas escapadas dentro de campos entrecomillados. La primera fila de datos es la línea 2.
+
+## Responsabilidades del paquete integracion
+
+| Paquete | Responsabilidad |
+|---|---|
+| config | Publicar el WSDL, limitar el tamaño del mensaje, traducir excepciones a SOAP Fault y comprobar el rol de administración. |
+| controller | Exponer el directorio, el historial y los ensayos a React mediante HTTP y JWT. |
+| soap.endpoint | Recibir el XML y convertirlo en solicitudes de servicio. CargasSoapEndpoint atiende lotes y ConductoresSoapEndpoint conserva las operaciones anteriores. |
+| soap.xml | Crear y leer nodos con los espacios de nombres del contrato. |
+| soap.client | Implementar ClienteEnsayos para el ensayo anterior de archivo completo. El nuevo simulador tiene su propio cliente en frontend/simulador-externo/soap.js. |
+| model y dto | Representar el conductor y los datos de entrada y salida de cada carga. |
+| service | ConductorExternoService comparte reglas entre REST y SOAP. CargaService valida la secuencia y abre una transacción por lote. |
+| repository | Los contratos CargaRepository y ConductorExternoRepository separan los servicios de la implementación JDBC. |
+
+La cabecera de la carga se bloquea durante el lote. El servidor requiere la siguiente línea pendiente y evita aplicar dos veces un lote ya confirmado para ese ID. El primer envío usa cargaId 0 y crea la cabecera. Un fallo de transporte al iniciar puede dejar una carga sin ID visible en el simulador. Consultar el historial antes de repetir el archivo. Si la transmisión se interrumpe, los lotes previos quedan guardados y el estado puede permanecer EN_PROCESO. No hay reanudación automática.
+
+El tiempo que muestra la pantalla abarca la serie de llamadas enviarLote hasta la última confirmación. Excluye la lectura local y la consulta final. Los totales de cada respuesta son acumulados y las incidencias corresponden al lote enviado. La consulta independiente por ID devuelve los totales guardados.
 
 ## Contrato y acceso
 
 Desde **Conductores → Integración SOAP**, el administrador puede dar de alta registros, filtrar el directorio, exportar el resultado y subir archivos. El botón **Ver WSDL** abre el contrato. En desarrollo Vite reenvía `/api` y `/ws` a Spring Boot.
 
-- WSDL 1.1 generado por Spring-WS en `GET /ws/conductores.wsdl`. El repositorio incluye una [copia con la dirección local](conductores.wsdl).
+- WSDL 1.1 generado por Spring-WS en `GET /ws/conductores.wsdl` y [GET /ws/conductores?wsdl](http://localhost:8080/ws/conductores?wsdl). El repositorio incluye una [copia con la dirección local](conductores.wsdl).
 - Esquema `src/main/resources/conductores.xsd`, publicado en `GET /ws/conductoresSchema.xsd`.
 - Dirección SOAP `POST /ws/conductores`, namespace `https://trucktrack.edu.org/conductores`, cabecera `Content-Type: text/xml; charset=UTF-8` y `Content-Length`.
-- Para acceso desde otra máquina, configura `TRUCKTRACK_SOAP_TOKEN` en Spring Boot y envía `Authorization: Bearer <token>` mediante HTTPS en el punto de entrada. Con el valor vacío se aceptan solicitudes al servicio desde loopback. Configura el token si un proxy publica el endpoint, aunque reenvíe a loopback.
+- Las operaciones nuevas requieren `TRUCKTRACK_SOAP_TOKEN` incluso en localhost. El cliente envía la clave en la cabecera HTTP Authorization Bearer y en el elemento credencial del sobre. Las seis operaciones anteriores solo admiten acceso sin clave desde loopback cuando la variable está vacía. Usar HTTPS fuera del entorno local.
 
 | Operación | Entradas | Respuesta |
 | --- | --- | --- |
+| `enviarLote` | credencial, cargaId, archivo, total, primeraLinea y de 1 a 1.000 conductores | ID, estado, totales e incidencias del lote con línea y motivo |
+| `consultarCarga` | credencial y cargaId | Estado y totales acumulados |
 | `registrarConductor` | `conductor` con ID, placa, nombre, apellido, cédula y correo | Conductor normalizado |
 | `listarConductores` | Filtros opcionales, `pagina` desde cero y `limite` de 1 a 1.000 | Total filtrado y página ordenada por ID |
 | `buscarConductorPorCedula` | `cedula` | Conductor cuando existe |
@@ -34,7 +61,7 @@ Desde **Conductores → Integración SOAP**, el administrador puede dar de alta 
 | `contarConductores` | Filtros opcionales | Total |
 | `importarConductoresCSV` | `csv` en Base64 y opciones booleanas `prueba`, `sinGuardar`, `lotes` | Contadores y métricas |
 
-Un alta inválida o duplicada produce SOAP Fault de cliente. Una cabecera CSV inválida, un archivo truncado con sintaxis inválida, una cancelación o un límite alcanzado interrumpen la importación completa y revierten la transacción. Las filas individuales con valores inválidos se contabilizan como rechazadas y las válidas continúan. Los errores internos producen SOAP Fault de servidor.
+Un alta inválida o duplicada produce SOAP Fault de cliente. En la operación anterior importarConductoresCSV, una cabecera CSV inválida, un archivo truncado con sintaxis inválida, una cancelación o un límite alcanzado interrumpen la importación completa y revierten la transacción. Las filas individuales con valores inválidos se contabilizan como rechazadas y las válidas continúan. Los errores internos producen SOAP Fault de servidor.
 
 El intermediario reserva el identificador opcional `ejecucion` para iniciar y cancelar trabajos desde React. Los consumidores externos pueden omitirlo en sus llamadas SOAP directas.
 
@@ -55,6 +82,17 @@ cedula,nombre_completo,correo
 Activa **Generar datos faltantes de prueba** para usar el formato abreviado o dejar el ID o la placa vacíos en el completo. El último término de `nombre_completo` se usa como apellido y los anteriores como nombre. Se rechazan los nombres de un solo término. Usa el formato completo para conservar apellidos compuestos. Los IDs automáticos llevan el prefijo reservado `PRUEBA-` seguido de la cédula. La secuencia de placas puede dejar huecos tras ensayos y reintentos. Una colisión con un ID, una placa o una cédula ya existente cuenta como duplicado.
 
 La cédula conserva sus 10 dígitos, ceros iniciales y verificación módulo 10. Se validan el tercer dígito, el prefijo provincial de la placa, la longitud de los campos y el correo. Los índices únicos y `ON CONFLICT DO NOTHING` hacen idempotente el estado de los registros al reenviar el archivo. El contador de duplicados refleja que los datos ya existían. En un ensayo con reversión, **registrados** representa filas insertadas dentro de la transacción de prueba.
+
+## Archivos para la presentación
+
+Desde la raíz se pueden reproducir los archivos en rutas nuevas. El generador conserva los archivos existentes.
+
+```powershell
+node scripts/generar-conductores-prueba.mjs 10000 datos/conductores_10000.csv
+node scripts/generar-conductores-prueba.mjs 50000 datos/conductores_50000.csv completo mixto
+```
+
+En el archivo mixto cada grupo de 200 contiene una cédula incorrecta, un correo vacío, otro mal formado y un duplicado. Con el directorio vacío y las reglas de validación previstas se esperan 49.000 altas, 750 rechazos y 250 duplicados. Estos son valores de control para comparar con la ejecución real.
 
 ## Ensayos de rendimiento
 
@@ -117,3 +155,21 @@ npm.cmd --prefix frontend run build
 La prueba de PostgreSQL crea un esquema aleatorio con el DDL del módulo y elimina ese esquema de prueba al terminar. Usa `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD` para dirigirla a una base de pruebas. Verifica las seis operaciones por HTTP, el WSDL, la reversión, los duplicados y los fallos. La prueba de carga imprime la serie de mediciones con prefijo `CARGA`.
 
 Para probar otros tamaños, añade por ejemplo `"-Dtrucktrack.soap.tamanos=200000"` al último comando Maven.
+
+## Sobres de ejemplo
+
+Enviar [el lote de ejemplo](soap/enviarLote.xml) y después [la consulta](soap/consultarCarga.xml) al endpoint SOAP. En Insomnia usar la variable privada `token_soap` en el cuerpo y como Bearer. Asignar a `carga_id` el valor recibido. El segundo registro contiene una cédula incorrecta deliberadamente.
+
+## Resultado de control del lote mixto
+
+En el esquema temporal de integración se enviaron 50 solicitudes SOAP de 1.000 filas. El cliente Java obtuvo 49.000 altas, 250 duplicados y 750 rechazos. La prueba comprobó además que el total de incidencias devueltas fue 1.000. Las filas de prueba se eliminan al retirar el esquema.
+
+## Verificar las nuevas operaciones
+
+```powershell
+node --test frontend/simulador-externo/soap.test.js
+npm.cmd --prefix frontend run build:simulador
+mvn "-Dtrucktrack.soap.it=true" "-Dtrucktrack.lotes.it=true" test
+```
+
+La última orden usa un esquema PostgreSQL temporal para las pruebas SOAP. Incluye el CSV de 50.000 filas mediante el cliente Java de pruebas. Los ensayos de rendimiento históricos de archivo completo documentados arriba corresponden a otro flujo y no miden el simulador de React.

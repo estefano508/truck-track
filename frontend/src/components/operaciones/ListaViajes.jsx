@@ -1,7 +1,8 @@
+import DetalleViaje from "./DetalleViaje";
 import Icono from "../Icono";
 
 // Presenta los viajes visibles en formato resumido o ampliado.
-function ListaViajes({ viajes, expandido = false }) {
+function ListaViajes({ viajes, expandido = false, esAdmin, actualizar }) {
     if (!viajes.length) return <p className="estado-vacio">Todavía no hay recorridos. Al iniciar uno aparecerá aquí.</p>;
     return (
         <div className="lista-viajes">
@@ -14,6 +15,7 @@ function ListaViajes({ viajes, expandido = false }) {
                         {expandido && <p className="viaje-destinatario">Entrega: {viaje.destinatarioNombre} · {viaje.destinatarioTelefono}</p>}
                         {expandido && <p className="viaje-destinatario">Conductor: {viaje.conductorNombre} · {new Date(viaje.fechaInicio).toLocaleDateString("es-EC")}</p>}
                         <small>{formatoNumero(viaje.distanciaPrevistaKm)} km previstos{viaje.kilometrajeReal != null ? ` · ${formatoNumero(viaje.kilometrajeReal)} km reales` : ""} · {formatoNumero(viaje.litrosCargados)} L</small>
+                        {expandido && <DetalleViaje viaje={viaje} esAdmin={esAdmin} actualizar={actualizar} />}
                     </div>
                 </article>
             ))}

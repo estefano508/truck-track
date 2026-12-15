@@ -38,7 +38,7 @@ export function esCedulaEcuatoriana(cedula) {
     if (!/^\d{10}$/.test(cedula || "")) return false;
 
     const region = Number(cedula.slice(0, 2));
-    if (region < 1 || region > 24) return false;
+    if (region < 1 || region > 24 || Number(cedula[2]) > 5) return false;
 
     const digitos = [...cedula].map(Number);
     const suma = digitos.slice(0, 9).reduce((total, digito, indice) => {

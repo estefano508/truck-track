@@ -74,8 +74,7 @@ public class AccidenteController {
     public Map<String, Object> simularAlerta(
             @Valid @RequestBody AlertaSimuladaRequest request,
             HttpServletRequest httpRequest) {
-        var session = httpRequest.getSession(false);
-        Object value = session == null ? null : session.getAttribute(AuthController.USUARIO_SESION);
+        Object value = httpRequest.getAttribute(AuthController.USUARIO_SESION);
         if (!(value instanceof Usuario usuario)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Inicia sesión para registrar la simulación");
         }

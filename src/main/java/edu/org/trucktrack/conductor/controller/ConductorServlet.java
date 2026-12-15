@@ -1,5 +1,6 @@
 package edu.org.trucktrack.conductor.controller;
 
+import edu.org.trucktrack.validacion.service.CamposInvalidos;
 import edu.org.trucktrack.conductor.mapper.ConductorMapper;
 import edu.org.trucktrack.conductor.dto.ConductorResponse;
 import edu.org.trucktrack.conductor.dto.ConductorRequest;
@@ -55,23 +56,13 @@ public class ConductorServlet extends HttpServlet {
 
             if (id == null) {
 
-                List<Conductor> conductores =
-                        conductorService.listarConductores(
-                                request.getParameter("placa"),
-                                request.getParameter("conductor"),
-                                request.getParameter("estado")
-                        );
-
-                // Convertir los modelos en DTO de respuesta.
-                List<ConductorResponse> respuestas =
-                        conductores.stream()
-                                .map(ConductorMapper::desdeModelo)
-                                .toList();
-
-                response.setHeader(
-                        "X-Total-Conductores",
-                        String.valueOf(respuestas.size())
-                );
+                int pagina = request.getParameter("pagina") == null ? 0 : Integer.parseInt(request.getParameter("pagina"));
+                int limite = request.getParameter("limite") == null ? 20 : Integer.parseInt(request.getParameter("limite"));
+                var resultado = conductorService.listarConductores(request.getParameter("placa"),
+                        request.getParameter("ruta"), request.getParameter("estado"), pagina, limite);
+                var respuestas = resultado.filas().stream().map(ConductorMapper::desdeModelo).toList();
+                response.setHeader("X-Total-Count", Long.toString(resultado.total()));
+                response.setHeader("X-Total-Conductores", Long.toString(resultado.total()));
 
                 escribirJson(
                         response,
@@ -146,6 +137,7 @@ public class ConductorServlet extends HttpServlet {
             Conductor creado =
                     conductorService.registrarConductor(datos);
 
+            response.setHeader("Location", "/api/conductores/" + creado.id());
             ConductorResponse respuesta =
                     ConductorMapper.desdeModelo(creado);
 
@@ -279,10 +271,7 @@ public class ConductorServlet extends HttpServlet {
             HttpServletRequest request,
             HttpServletResponse response) throws IOException {
 
-        var session = request.getSession(false);
-        Object valor = session == null
-                ? null
-                : session.getAttribute(AuthController.USUARIO_SESION);
+        Object valor = request.getAttribute(AuthController.USUARIO_SESION);
         if (!(valor instanceof Usuario usuario)) {
             escribirError(response, HttpServletResponse.SC_UNAUTHORIZED,
                     "Inicia sesión para continuar");
@@ -339,7 +328,9 @@ public class ConductorServlet extends HttpServlet {
             HttpServletResponse response,
             RuntimeException e) throws IOException {
 
-        if (e instanceof ConductorNoEncontradoException) {
+        if (e instanceof CamposInvalidos error) {
+            escribirJson(response, 400, Map.of("mensaje", error.getMessage(), "campos", error.campos()));
+        } else if (e instanceof ConductorNoEncontradoException) {
 
             escribirError(
                     response,
@@ -349,11 +340,7 @@ public class ConductorServlet extends HttpServlet {
 
         } else if (e instanceof ConductorDuplicadoException) {
 
-            escribirError(
-                    response,
-                    HttpServletResponse.SC_CONFLICT,
-                    e.getMessage()
-            );
+            escribirJson(response, 409, Map.of("mensaje", e.getMessage(), "campos", Map.of("placa", e.getMessage())));
 
         } else if (e instanceof IllegalArgumentException) {
 

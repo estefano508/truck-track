@@ -1,16 +1,18 @@
-package edu.org.trucktrack.integracion;
+package edu.org.trucktrack.integracion.config;
 
 import edu.org.trucktrack.usuario.controller.AuthController;
 import edu.org.trucktrack.usuario.model.Usuario;
+
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-class IntegracionAccesoConfig implements WebMvcConfigurer {
+public class IntegracionAccesoConfig implements WebMvcConfigurer {
     // Reutiliza la sesión de Truck-Track para proteger datos y ensayos de la interfaz.
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -18,8 +20,7 @@ class IntegracionAccesoConfig implements WebMvcConfigurer {
             @Override
             public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler)
                     throws java.io.IOException {
-                var sesion = request.getSession(false);
-                if (sesion != null && sesion.getAttribute(AuthController.USUARIO_SESION) instanceof Usuario usuario) {
+                if (request.getAttribute(AuthController.USUARIO_SESION) instanceof Usuario usuario) {
                     if ("ADMIN".equalsIgnoreCase(usuario.getRol())) return true;
                     response.setStatus(403);
                 } else {
